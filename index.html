@@ -1339,6 +1339,18 @@
       </div>
     </div>
 
+    <div class="control-group">
+      <div class="control-label">
+        <span>Graphics Quality</span>
+        <span id="qualityVal" class="val">Auto · Full</span>
+      </div>
+      <div class="seg-group" id="qualityGroup">
+        <button class="seg-btn active" data-quality="auto">Auto</button>
+        <button class="seg-btn" data-quality="high">High</button>
+        <button class="seg-btn" data-quality="low">Low</button>
+      </div>
+    </div>
+
     <div class="btn-row">
       <button id="btnToggleShake" class="btn active-cyan">Impact Shake: ON</button>
       <button id="btnResetSettings" class="btn">Reset Defaults</button>
@@ -1409,6 +1421,7 @@
     <div class="fix-notes">
       <strong>Engine Telemetry &amp; Active Fixes:</strong><br />
       &bull; FPS: <strong id="fpsLabel">60</strong> &bull; Two-Pass FBO Pipeline<br />
+      &bull; Graphics Quality: <strong id="qualityLabel">Auto · Full</strong><br />
       &bull; View-space <code>mat3(uView)</code> ray alignment<br />
       &bull; Total Internal Reflection (TIR) fallback<br />
       &bull; Sculpted 3D apples &amp; faceted crystal optics
@@ -4290,7 +4303,8 @@
         impactShake: true,
         audioEnabled: true,
         forceGlassSnake: true,
-        bloomEnabled: true
+        bloomEnabled: true,
+        qualityPreset: "auto"
       };
       const savedSettings = {
         ...defaultSettings,
@@ -4374,6 +4388,77 @@
         dispersion: 0.085,
         refractStrength: 0.145
       };
+
+      // Adaptive graphics quality. "auto" turns off bloom and lowers render resolution when FPS is low.
+      const QUALITY_LEVELS = [
+        { scale: 1.0, bloom: true },
+        { scale: 1.0, bloom: false },
+        { scale: 0.8, bloom: false },
+        { scale: 0.65, bloom: false }
+      ];
+      const quality = {
+        level: 0,
+        effectiveBloom: savedSettings.bloomEnabled,
+        appliedLevel: -1,
+        appliedScale: 0,
+        frames: 0,
+        accum: 0,
+        slowWindows: 0,
+        fastWindows: 0,
+        upWindows: 10
+      };
+
+      function qualityPreset() {
+        return game.settings.qualityPreset || "auto";
+      }
+
+      function qualityLevelForPreset() {
+        const preset = qualityPreset();
+        if (preset === "high") return 0;
+        if (preset === "low") return QUALITY_LEVELS.length - 1;
+        return quality.level;
+      }
+
+      function qualityText() {
+        const preset = qualityPreset();
+        if (preset === "high") return "High";
+        if (preset === "low") return "Low";
+        return quality.appliedLevel > 0 ? "Auto · Lite" : "Auto · Full";
+      }
+
+      function updateQualityUI() {
+        const preset = qualityPreset();
+        const valEl = document.getElementById("qualityVal");
+        const labEl = document.getElementById("qualityLabel");
+        if (valEl) valEl.textContent = qualityText();
+        if (labEl) {
+          labEl.textContent = qualityText() + " · " + Math.round((quality.appliedScale || 1) * 100) + "% res · bloom " + (quality.effectiveBloom ? "ON" : "OFF");
+        }
+        document.querySelectorAll("#qualityGroup .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-quality") === preset);
+        });
+      }
+
+      function applyQuality() {
+        const lvl = qualityLevelForPreset();
+        const spec = QUALITY_LEVELS[lvl];
+        quality.appliedLevel = lvl;
+        quality.effectiveBloom = !!state.bloomEnabled && spec.bloom;
+        if (quality.appliedScale !== spec.scale) {
+          quality.appliedScale = spec.scale;
+          renderResize();
+        }
+        updateQualityUI();
+      }
+
+      function resetAutoQuality() {
+        quality.level = 0;
+        quality.frames = 0;
+        quality.accum = 0;
+        quality.slowWindows = 0;
+        quality.fastWindows = 0;
+        quality.upWindows = 10;
+      }
 
       const btnPlay = document.getElementById("btnPlay");
       const btnPause = document.getElementById("btnPause");
@@ -4863,6 +4948,8 @@
         const btnShake = document.getElementById("btnToggleShake");
         btnShake.textContent = game.settings.impactShake ? "Impact Shake: ON" : "Impact Shake: OFF";
         btnShake.classList.toggle("active-cyan", game.settings.impactShake);
+
+        updateQualityUI();
       }
 
       document.querySelectorAll("#speedGroup .seg-btn").forEach((btn) => {
@@ -4901,6 +4988,16 @@
         });
       });
 
+      document.querySelectorAll("#qualityGroup .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          game.settings.qualityPreset = btn.getAttribute("data-quality");
+          resetAutoQuality();
+          persistSettings();
+          applyQuality();
+          syncSettingsUI();
+        });
+      });
+
       document.getElementById("btnToggleShake").addEventListener("click", () => {
         game.settings.impactShake = !game.settings.impactShake;
         persistSettings();
@@ -4912,12 +5009,15 @@
         state.forceGlassSnake = defaultSettings.forceGlassSnake;
         state.bloomEnabled = defaultSettings.bloomEnabled;
         sfx.enabled = defaultSettings.audioEnabled;
+        resetAutoQuality();
         sliderPitch.value = String(state.cameraPitchDeg);
         pitchVal.textContent = `${state.cameraPitchDeg}°`;
         game.applySettings({ ...defaultSettings });
         game.setMode(defaultSettings.mode);
         highlightModeBar(defaultSettings.mode);
         syncAudioButton();
+        persistSettings();
+        applyQuality();
         syncSettingsUI();
       });
 
@@ -4988,6 +5088,7 @@
         persistSettings();
         btnBloom.textContent = state.bloomEnabled ? "3D RTX Bloom: ON" : "3D RTX Bloom: OFF";
         btnBloom.classList.toggle("active-cyan", state.bloomEnabled);
+        applyQuality();
       });
 
       sliderPitch.value = String(state.cameraPitchDeg);
@@ -5176,18 +5277,58 @@
         game.dashHeld = false;
       });
 
-      function handleResize() {
+      function renderResize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const displayW = Math.max(1, Math.floor(window.innerWidth * dpr));
-        const displayH = Math.max(1, Math.floor(window.innerHeight * dpr));
+        const scale = quality.appliedScale || 1.0;
+        const displayW = Math.max(1, Math.floor(window.innerWidth * dpr * scale));
+        const displayH = Math.max(1, Math.floor(window.innerHeight * dpr * scale));
         if (canvas.width !== displayW || canvas.height !== displayH) {
           canvas.width = displayW;
           canvas.height = displayH;
         }
         pipeline.resize(displayW, displayH);
       }
+      function handleResize() {
+        renderResize();
+      }
       window.addEventListener("resize", handleResize);
       handleResize();
+      applyQuality();
+
+      function monitorAutoQuality(rawDt) {
+        if (qualityPreset() !== "auto") return;
+        if (document.hidden || rawDt <= 0 || rawDt > 0.25) return;
+        quality.frames++;
+        quality.accum += rawDt;
+        if (quality.accum < 1.2) return;
+        const fps = quality.frames / quality.accum;
+        quality.frames = 0;
+        quality.accum = 0;
+        if (fps < 45) {
+          quality.fastWindows = 0;
+          quality.slowWindows++;
+          if (quality.slowWindows >= 2 && quality.level < QUALITY_LEVELS.length - 1) {
+            quality.level++;
+            quality.slowWindows = 0;
+            quality.fastWindows = 0;
+            quality.upWindows = Math.min(60, quality.upWindows * 2);
+            applyQuality();
+          }
+        } else if (fps >= 57) {
+          quality.slowWindows = 0;
+          quality.fastWindows++;
+          if (quality.fastWindows >= quality.upWindows && quality.level > 0) {
+            quality.level--;
+            quality.fastWindows = 0;
+            quality.slowWindows = 0;
+            applyQuality();
+          }
+        } else {
+          quality.slowWindows = 0;
+        }
+      }
+
+      window.__snakeQuality = { state: quality, apply: applyQuality, sample: monitorAutoQuality };
 
       function computeHeadingRotY(nodes, fallbackDir) {
         let hx = fallbackDir[0];
@@ -5300,7 +5441,8 @@
       const fpsLabel = document.getElementById("fpsLabel");
 
       function frame(nowMs) {
-        const dt = Math.min(0.05, (nowMs - lastTimeMs) / 1000);
+        const rawDt = (nowMs - lastTimeMs) / 1000;
+        const dt = Math.min(0.05, rawDt);
         lastTimeMs = nowMs;
         const timeSec = nowMs * 0.001;
 
@@ -5311,6 +5453,7 @@
           fpsFrames = 0;
           fpsAccum = 0;
         }
+        monitorAutoQuality(rawDt);
 
         game.update(dt);
 
@@ -5516,7 +5659,7 @@
         gl.disable(gl.DEPTH_TEST);
         gl.bindVertexArray(quadVAO);
 
-        if (state.bloomEnabled) {
+        if (quality.effectiveBloom) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, pipeline.pingFBO);
           gl.viewport(0, 0, pipeline.bloomW, pipeline.bloomH);
           gl.useProgram(bloomProg);
@@ -5548,7 +5691,7 @@
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, pipeline.pingTex);
         gl.uniform1i(uComp.bloomTex, 1);
-        gl.uniform1f(uComp.bloomStrength, state.bloomEnabled ? 0.55 : 0.0);
+        gl.uniform1f(uComp.bloomStrength, quality.effectiveBloom ? 0.55 : 0.0);
 
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
