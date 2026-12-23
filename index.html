@@ -5212,12 +5212,17 @@
         }
       });
 
-      // Automatically pause when the tab loses focus
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden && game.state === "PLAYING") {
+      // Automatically pause when the tab is hidden or the window loses focus
+      function pauseOnFocusLoss() {
+        if (game.state === "PLAYING") {
+          game.dashHeld = false;
           togglePause();
         }
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pauseOnFocusLoss();
       });
+      window.addEventListener("blur", pauseOnFocusLoss);
 
       let touchStartX = 0;
       let touchStartY = 0;
