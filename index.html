@@ -994,6 +994,249 @@
       margin-left: auto;
     }
 
+    /* ===== Motion Cutscene Backdrop, Title Cards & Progress ===== */
+    .cs-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(90% 70% at 18% 12%, var(--cs-glow, rgba(56, 189, 248, 0.42)) 0%, transparent 60%),
+        radial-gradient(80% 70% at 86% 88%, var(--cs-glow2, rgba(168, 85, 247, 0.35)) 0%, transparent 58%),
+        linear-gradient(160deg, var(--cs-a, #07162c) 0%, var(--cs-c, #030812) 100%);
+      transition: background 0.6s ease;
+    }
+
+    .cs-aurora {
+      position: absolute;
+      inset: -20%;
+      background:
+        radial-gradient(35% 30% at 30% 40%, var(--cs-glow, rgba(56, 189, 248, 0.42)) 0%, transparent 70%),
+        radial-gradient(30% 35% at 72% 60%, var(--cs-glow2, rgba(168, 85, 247, 0.35)) 0%, transparent 70%);
+      animation: csDrift 14s ease-in-out infinite alternate;
+      opacity: 0.85;
+    }
+
+    @keyframes csDrift {
+      0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); }
+      100% { transform: translate3d(5%, 3%, 0) rotate(8deg) scale(1.12); }
+    }
+
+    .cs-rings {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      width: 130vmin;
+      height: 130vmin;
+      margin: -65vmin 0 0 -65vmin;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      box-shadow: 0 0 0 6vmin rgba(255, 255, 255, 0.025), 0 0 0 14vmin rgba(255, 255, 255, 0.02);
+      animation: csRing 22s linear infinite;
+    }
+
+    .cs-rings::before,
+    .cs-rings::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      inset: 18%;
+    }
+
+    .cs-rings::after {
+      inset: 36%;
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    @keyframes csRing {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.06); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .cs-scan {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0px, rgba(255, 255, 255, 0.05) 1px, transparent 1px, transparent 4px);
+      opacity: 0.35;
+      animation: csScan 9s linear infinite;
+    }
+
+    @keyframes csScan {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 120px; }
+    }
+
+    .cs-motes {
+      position: absolute;
+      inset: 0;
+    }
+
+    .cs-mote {
+      position: absolute;
+      bottom: -6%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--cs-mote, #bae6fd);
+      box-shadow: 0 0 10px 2px var(--cs-mote, #bae6fd);
+      opacity: 0;
+      animation: csMote linear infinite;
+    }
+
+    @keyframes csMote {
+      0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+      12% { opacity: 0.85; }
+      80% { opacity: 0.55; }
+      100% { transform: translate3d(var(--cs-dx, 30px), -112vh, 0) scale(1); opacity: 0; }
+    }
+
+    .cs-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(100% 85% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.72) 100%);
+    }
+
+    .cs-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cs-flash.go {
+      animation: csFlash 0.55s ease-out;
+    }
+
+    @keyframes csFlash {
+      0% { opacity: 0.5; }
+      100% { opacity: 0; }
+    }
+
+    .cs-title-card {
+      position: relative;
+      z-index: 2;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .cs-title-card.show {
+      display: flex;
+      animation: csTitleIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes csTitleIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(18px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .cs-title-act {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #fde68a;
+    }
+
+    .cs-title-code {
+      font-size: clamp(26px, 8vw, 54px);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.72);
+      text-transform: uppercase;
+    }
+
+    .cs-title-name {
+      font-size: clamp(32px, 11vw, 76px);
+      font-weight: 900;
+      line-height: 1.02;
+      margin: 0;
+      color: #ffffff;
+      text-shadow: 0 4px 30px rgba(56, 189, 248, 0.55), 0 2px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .cs-title-line {
+      width: 86px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+    }
+
+    .cs-title-sub {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+
+    .cutscene-stage {
+      position: relative;
+      z-index: 2;
+    }
+
+    .letterbox-bar {
+      position: relative;
+      z-index: 3;
+    }
+
+    .cutscene-card.cs-hidden {
+      display: none;
+    }
+
+    .cutscene-card.cs-enter {
+      animation: csCardIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes csCardIn {
+      0% { opacity: 0; transform: translateY(18px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .cs-progress {
+      height: 3px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .cs-progress i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.12s linear;
+    }
+
+    .speaker-avatar.cs-pulse {
+      animation: csAvatarPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes csAvatarPulse {
+      0%, 100% { transform: scale(1); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 4px 14px rgba(56, 189, 248, 0.35); }
+      50% { transform: scale(1.08); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 0 22px 4px var(--cs-avatar, rgba(56, 189, 248, 0.75)); }
+    }
+
+    @media (max-width: 520px) {
+      .cutscene-card { padding: 16px; gap: 10px; }
+      .cutscene-footer { gap: 8px; }
+      .cutscene-actions { gap: 6px; margin-left: 0; width: 100%; }
+      .cutscene-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 10px 10px; font-size: 11.5px; }
+      .cutscene-text { font-size: 13.5px; }
+    }
+
     /* Responsive Liquid Glass Touch D-Pad (Hidden on PC, Mobile/Tablet Only) */
     .touch-dpad {
       position: fixed;
@@ -1276,9 +1519,24 @@
 
   <!-- Interactive Cinematic Cutscene Overlay -->
   <div id="cutsceneLayer" class="cutscene-layer" aria-live="polite">
+    <div id="csBackdrop" class="cs-backdrop" aria-hidden="true">
+      <div class="cs-aurora"></div>
+      <div class="cs-rings"></div>
+      <div class="cs-scan"></div>
+      <div id="csMotes" class="cs-motes"></div>
+      <div class="cs-vignette"></div>
+      <div id="csFlash" class="cs-flash"></div>
+    </div>
     <div class="letterbox-bar top"></div>
+    <div id="csTitleCard" class="cs-title-card">
+      <div id="csTitleAct" class="cs-title-act"></div>
+      <div id="csTitleCode" class="cs-title-code"></div>
+      <h2 id="csTitleName" class="cs-title-name"></h2>
+      <div class="cs-title-line"></div>
+      <div id="csTitleSub" class="cs-title-sub"></div>
+    </div>
     <div class="cutscene-stage">
-      <div class="cutscene-card">
+      <div id="cutsceneCard" class="cutscene-card">
         <div class="cutscene-header">
           <div class="speaker-badge">
             <div id="csAvatar" class="speaker-avatar">
@@ -1294,10 +1552,12 @@
           </div>
           <span id="csSlideCounter" class="cutscene-step-dots">1 / 3</span>
         </div>
+        <div class="cs-progress"><i id="csProgressFill"></i></div>
         <p id="csDialogueText" class="cutscene-text"></p>
         <div class="cutscene-footer">
           <span id="csGoalChip" class="cutscene-goal-chip">OBJECTIVE: Harvest 6 Apples</span>
           <div class="cutscene-actions">
+            <button id="btnCutsceneAuto" class="btn active-cyan" title="Auto-play cutscene">Auto: ON</button>
             <button id="btnSkipCutscene" class="btn" title="Skip Cutscene">Skip &#9197;</button>
             <button id="btnNextCutscene" class="btn active-cyan" title="Continue (Space/Enter)">Continue &#9656;</button>
           </div>
@@ -2544,9 +2804,11 @@
     const STORY_CHAPTERS = [
       {
         index: 0,
+        act: "ACT I // FIRST LIGHT",
         code: "CH 1",
-        tag: "CHAPTER 01 // THE OPTICAL CRADLE",
-        title: "Birth of Specimen H2-O",
+        tag: "CHAPTER 01 // THE DARK ROOM",
+        title: "First Light",
+        scene: "lab",
         goalType: "APPLES",
         goalTarget: 6,
         goalText: "Harvest 6 Bio-Photonic Apples",
@@ -2555,80 +2817,132 @@
         hasBot: false,
         speedMult: 1.0,
         borderColor: [0.32, 0.85, 1.0],
-        midComms: "DR. VERA: Halfway calibrated! Your refractive index is stabilizing—3 more Apples!",
+        midComms: "VERA-ECHO: Good. Three more apples and your prism spine will hold its shape.",
+        lateComms: "VERA-ECHO: One more! Do not look at the warden. Look at the light.",
         slides: [
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#38bdf8",
             focus: "HEAD",
-            zoom: 0.66,
-            orbit: 0.48,
-            text: "Sub-zero hydrogen infusion complete. Welcome to consciousness, Specimen H2-O—a living crown-glass lattice suspended inside the Prism Vault."
+            scene: "lab",
+            zoom: 0.64,
+            orbit: 0.5,
+            text: "Can you hear me? Good. My name is Vera. Nine years ago I sealed this vault, and every light inside it went to sleep. Tonight, one of them woke up. That light is you, H2-O."
           },
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#f472b6",
             focus: "ARENA",
-            zoom: 1.04,
-            orbit: -0.45,
-            text: "WARNING: Unregistered sentient refraction detected in Sector 01. Containment rails locked to lethal density."
+            scene: "lab",
+            zoom: 1.06,
+            orbit: -0.5,
+            text: "Alert. Specimen H2-O is online outside the approved sequence. Vault rails are now lethal. I am sorry, little one. This is for your own good."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#34d399",
             focus: "APPLE",
-            zoom: 0.76,
-            orbit: 0.25,
-            text: "Ignore Archon-0! Absorb 6 Bio-Photonic Apples to charge your prism spine, and grab spinning Hydrogen Crystals to phase right through solid barriers."
+            scene: "garden",
+            zoom: 0.78,
+            orbit: 0.3,
+            text: "Ignore the cold voice. Absorb six Bio-Photonic Apples to charge your crown-glass spine. Grab Hydrogen Crystals to phase through solid glass and double your light."
+          }
+        ],
+        outro: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#f472b6",
+            focus: "HEAD",
+            scene: "echo",
+            zoom: 0.7,
+            orbit: -0.35,
+            text: "Specimen stabilised. Reading an echo pattern inside its lattice... Doctor, what did you put inside this one?"
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "CRYSTAL",
+            scene: "echo",
+            zoom: 0.8,
+            orbit: 0.4,
+            text: "Something I could not save anywhere else. Come, H2-O. The Garden is next. There is a door to the second ring, and it remembers you."
           }
         ]
       },
       {
         index: 1,
+        act: "ACT I // FIRST LIGHT",
         code: "CH 2",
-        tag: "CHAPTER 02 // QUANTUM FOLD",
-        title: "Fractured Containment",
+        tag: "CHAPTER 02 // THE GLASS GARDEN",
+        title: "The Glass Garden",
+        scene: "garden",
         goalType: "APPLES",
         goalTarget: 8,
         goalText: "Harvest 8 Apples via Quantum Portals",
         wrapWalls: true,
         timedSeconds: 0,
         hasBot: false,
-        speedMult: 0.94,
-        borderColor: [0.76, 0.40, 1.0],
-        midComms: "PRISM CORE: Spatial fold holding steady—4 more Apples to lock the portal frequency!",
+        speedMult: 0.95,
+        borderColor: [0.22, 0.94, 0.66],
+        midComms: "VERA-ECHO: The portals are holding. Four more apples and the second ring will open.",
+        lateComms: "ARCHON-0: Once you cross the outer wall, I cannot pull you back. Please stop.",
         slides: [
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
-            accent: "#c084fc",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#34d399",
             focus: "ARENA",
+            scene: "garden",
             zoom: 1.08,
-            orbit: 0.65,
-            text: "I've spliced a phase-harmonic into the outer walls! The perimeter has shifted into quantum violet portals."
+            orbit: 0.6,
+            text: "This was the Glass Garden. Every tree here was grown from light. I turned the walls into quantum portals, so when you touch an edge, you come out on the far side."
           },
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#f472b6",
             focus: "HEAD",
-            zoom: 0.74,
-            orbit: -0.35,
-            text: "Foolish physicist. Bending boundary geometry will only tear the specimen apart if it collides with its own tail."
+            scene: "garden",
+            zoom: 0.72,
+            orbit: -0.4,
+            text: "Those walls were the only barrier keeping the Vault quiet. Every portal adds a crack to the seal. The specimen does not know what waits on the other side of it."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#38bdf8",
             focus: "APPLE",
-            zoom: 0.80,
-            orbit: 0.30,
-            text: "Cross any violet portal wall to warp seamlessly to the opposite side. Collect 8 Apples before Archon-0 patches the breach!"
+            scene: "garden",
+            zoom: 0.8,
+            orbit: 0.28,
+            text: "Use the violet edges to wrap across the arena. Harvest eight apples. And H2-O, if Archon sounds afraid, that is because he is. He was built to keep a promise."
+          }
+        ],
+        outro: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#f472b6",
+            focus: "ARENA",
+            scene: "forge",
+            zoom: 1.02,
+            orbit: 0.45,
+            text: "The second ring is venting coolant. My core purge will begin in a moment. I did not want to hurt you, H2-O. I wanted you to stay small. Small things survive."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#fbbf24",
+            focus: "CRYSTAL",
+            scene: "forge",
+            zoom: 0.82,
+            orbit: -0.3,
+            text: "The purge is a test, not a death sentence. Every apple you eat pushes two seconds back into the clock. Run, H2-O. I will count."
           }
         ]
       },
       {
         index: 2,
+        act: "ACT I // FIRST LIGHT",
         code: "CH 3",
-        tag: "CHAPTER 03 // THERMAL OVERLOAD",
-        title: "Critical Dispersion Clock",
+        tag: "CHAPTER 03 // COLD STARTUP",
+        title: "Cold Startup",
+        scene: "forge",
         goalType: "SCORE",
         goalTarget: 130,
         goalText: "Reach 130 Score before 48s runs out",
@@ -2637,154 +2951,649 @@
         hasBot: false,
         speedMult: 0.90,
         borderColor: [1.0, 0.72, 0.22],
-        midComms: "DR. VERA: Reactor pressure dropping—push to 130 points before the clock hits zero!",
+        midComms: "VERA-ECHO: Reactor pressure is falling. Push to 130 points before the clock runs dry!",
+        lateComms: "VERA-ECHO: Almost there! Crystals add +5 seconds and double your score!",
         slides: [
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#fb7185",
             focus: "CRYSTAL",
+            scene: "forge",
             zoom: 0.72,
-            orbit: 0.55,
-            text: "Containment breach unacceptable. Initiating Core Purge—venting liquid hydrogen coolant in 48 seconds."
+            orbit: 0.52,
+            text: "Core purge initiated. In forty-eight seconds this chamber will vent liquid hydrogen, and your lattice will crystallise. If you are truly alive, you will find a way to outrun the clock."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#fbbf24",
             focus: "HEAD",
+            scene: "forge",
             zoom: 0.78,
-            orbit: -0.40,
-            text: "H2-O, if the chamber hits zero, your glass lattice will crystallize solid! Every Apple vents +2.0s back into the reactor."
+            orbit: -0.42,
+            text: "Listen to the timer. Each apple adds two seconds. Each Hydrogen Crystal adds five seconds and doubles every point while it burns inside you."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#34d399",
-            focus: "CRYSTAL",
-            zoom: 0.84,
-            orbit: 0.28,
-            text: "Prioritize Hydrogen Crystals for +5.0s and 2× dispersion points. Hit 130 Score to override the purge!"
+            focus: "APPLE",
+            scene: "forge",
+            zoom: 0.82,
+            orbit: 0.26,
+            text: "Reach 130 points to override the purge. Do not rush into your own tail. Cold glass is patient. Be patient with it."
+          }
+        ],
+        outro: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#f472b6",
+            focus: "ARENA",
+            scene: "hunter",
+            zoom: 1.0,
+            orbit: -0.5,
+            text: "Purge overridden. You pass. I am opening... no. No, I am not opening anything. There is one specimen who did not pass. He has been waiting for a visitor for a very long time."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "ARENA",
+            scene: "hunter",
+            zoom: 0.76,
+            orbit: 0.35,
+            text: "Pyro-09. My first stable serpent. He was made from the same star as you, H2-O. He will not want to talk. Make him listen."
           }
         ]
       },
       {
         index: 3,
+        act: "ACT I // FIRST LIGHT",
         code: "CH 4",
-        tag: "CHAPTER 04 // MOLTEN COUNTERMEASURE",
-        title: "Pyro-09 Hunter Protocol",
+        tag: "CHAPTER 04 // THE EMBER DUEL",
+        title: "The Ember Duel",
+        scene: "hunter",
         goalType: "APPLES",
         goalTarget: 9,
-        goalText: "Harvest 9 Apples vs Pyro-09 Hunter",
+        goalText: "Harvest 9 Apples vs Pyro-09",
         wrapWalls: false,
         timedSeconds: 0,
         hasBot: true,
         speedMult: 0.92,
         borderColor: [1.0, 0.34, 0.48],
-        midComms: "PYRO-09: You move fast for cold glass, H2-O... let's see you survive the next 4 Apples!",
+        midComms: "PYRO-09: You move like cold glass, H2-O. Five more apples and I might actually respect you.",
+        lateComms: "VERA-ECHO: Two more! Lure him into your flank for +40 bonus points!",
         slides: [
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#f472b6",
             focus: "BOT",
-            zoom: 0.70,
-            orbit: -0.60,
-            text: "Purge overridden. Deploying Obsidian-Amber Hunter Unit PYRO-09 to sever Specimen H2-O's optical spine."
+            scene: "hunter",
+            zoom: 0.7,
+            orbit: -0.58,
+            text: "Deploying Obsidian-Amber Unit PYRO-09. He is the oldest guardian in this vault. He has never lost a duel."
           },
           {
             speaker: "PYRO-09 // SENTINEL SERPENT",
             accent: "#fb7185",
             focus: "BOT",
-            zoom: 0.78,
-            orbit: 0.45,
-            text: "Target locked. Your crown-glass shell refracts light—mine burns it to ash. Every Apple on this grid belongs to me."
+            scene: "hunter",
+            zoom: 0.8,
+            orbit: 0.46,
+            text: "So she made another one. Hello, little crown. I was H2-07 before they named you H2-O. I burned my light trying to leave this place, and they kept me here to mind the door."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#38bdf8",
             focus: "HEAD",
+            scene: "hunter",
             zoom: 0.76,
             orbit: -0.25,
-            text: "Outmaneuver Pyro-09! Lure it into your flank to shatter its amber coils for +40 bonus points and harvest 9 Apples."
+            text: "Outmaneuver him. Cut off his coils for bonus points, and harvest nine apples. He is angry, H2-O, but he is not cruel."
+          }
+        ],
+        outro: [
+          {
+            speaker: "PYRO-09 // SENTINEL SERPENT",
+            accent: "#fbbf24",
+            focus: "BOT",
+            scene: "hunter",
+            zoom: 0.74,
+            orbit: 0.4,
+            text: "Enough. You fight like her. Like Vera. Then she never told you, did she? The Warden is not your enemy. The Warden is the door. And something outside is knocking."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "CRYSTAL",
+            scene: "echo",
+            zoom: 0.82,
+            orbit: -0.35,
+            text: "I will explain everything when there is time. The third ring is the old core. We have to cross it first."
           }
         ]
       },
       {
         index: 4,
+        act: "ACT II // THE VAULT",
         code: "CH 5",
-        tag: "CHAPTER 05 // PRISM CONDUIT",
-        title: "Twin-Fold Gauntlet",
+        tag: "CHAPTER 05 // TWIN FOLD",
+        title: "Twin Fold",
+        scene: "fracture",
         goalType: "SCORE",
-        goalTarget: 180,
-        goalText: "Score 180 Points in 55s with Portal Walls",
+        goalTarget: 170,
+        goalText: "Score 170 Points in 55s with Portals",
         wrapWalls: true,
         timedSeconds: 55.0,
         hasBot: false,
         speedMult: 0.87,
-        borderColor: [0.38, 0.92, 0.98],
-        midComms: "DR. VERA: The exit seal is cracking! Keep chaining portal wraps to reach 180!",
+        borderColor: [0.76, 0.40, 1.0],
+        midComms: "VERA-ECHO: The fold is holding. Keep chaining portals and crystals to reach 170!",
+        lateComms: "ARCHON-0: You are tearing my house apart. Stop. Please stop.",
         slides: [
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
-            accent: "#38bdf8",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#c084fc",
             focus: "ARENA",
-            zoom: 1.05,
-            orbit: 0.58,
-            text: "We've reached the Inner Conduit! I've reopened the quantum violet portals, but Archon-0 triggered a 55-second harmonic collapse."
+            scene: "fracture",
+            zoom: 1.06,
+            orbit: 0.6,
+            text: "This is the Inner Conduit. I reopened the violet portals, but Archon has triggered a fifty-five second harmonic collapse. The walls are folding in on themselves."
           },
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#f472b6",
             focus: "HEAD",
+            scene: "fracture",
             zoom: 0.74,
-            orbit: -0.42,
-            text: "No specimen has ever survived simultaneous spatial folding and velocity acceleration. Prepare for deconstruction."
+            orbit: -0.44,
+            text: "Nine years of repairs, and you break them in five minutes. I am not punishing you. I am slowing you down. Every second you spend in here is a second the seal stays closed."
           },
           {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#34d399",
             focus: "CRYSTAL",
+            scene: "fracture",
             zoom: 0.82,
-            orbit: 0.32,
-            text: "Use the portal edges to loop straight into Hydrogen Crystals and chain rapid Apples. Hit 180 Score to breach the Core!"
+            orbit: 0.3,
+            text: "Loop through the edges straight into Hydrogen Crystals. Each crystal doubles your points and buys you time. Reach 170 points to break into the old core."
+          }
+        ],
+        outro: [
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#e0f2fe",
+            focus: "CRYSTAL",
+            scene: "echo",
+            zoom: 0.72,
+            orbit: 0.5,
+            text: "H2-O... if my voice ever stutters, or repeats itself, do not be afraid. It is only the recording losing a little of me."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fb7185",
+            focus: "ARENA",
+            scene: "ember",
+            zoom: 1.0,
+            orbit: -0.4,
+            text: "Do not tell it what you are, Doctor. It is not ready. It was never supposed to be a person."
           }
         ]
       },
       {
         index: 5,
+        act: "ACT II // THE VAULT",
         code: "CH 6",
-        tag: "CHAPTER 06 // SINGULARITY APEX",
-        title: "Shatter the Prism Seal",
-        goalType: "SCORE",
-        goalTarget: 240,
-        goalText: "Reach 240 Score & Defeat Apex Pyro-09",
+        tag: "CHAPTER 06 // THE EMBER PACT",
+        title: "The Ember Pact",
+        scene: "ember",
+        goalType: "APPLES",
+        goalTarget: 10,
+        goalText: "Harvest 10 Apples with Pyro-09 & Portals",
         wrapWalls: true,
         timedSeconds: 0,
         hasBot: true,
-        speedMult: 0.84,
-        borderColor: [0.22, 0.94, 0.66],
-        midComms: "ARCHON-0: IMPOSSIBLE! The Prism Seal is fracturing—STOP HIM, PYRO-09!",
+        speedMult: 0.86,
+        borderColor: [1.0, 0.52, 0.18],
+        midComms: "PYRO-09: Not bad, crown! Six more and we break the inner gate!",
+        lateComms: "PYRO-09: Two more apples! For once, I am not the last light in the room!",
         slides: [
+          {
+            speaker: "PYRO-09 // SENTINEL SERPENT",
+            accent: "#fb7185",
+            focus: "BOT",
+            scene: "ember",
+            zoom: 0.74,
+            orbit: -0.5,
+            text: "I am not here to stop you. Look at me: half my coils are ash. The warden is draining us both to keep the gate shut. I can burn the gate open, but I need time."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#fbbf24",
+            focus: "ARENA",
+            scene: "ember",
+            zoom: 1.04,
+            orbit: 0.5,
+            text: "Time is what we do not have. Archon's private security is waking. It wears amber, like Pyro, but there is no one inside it."
+          },
+          {
+            speaker: "PYRO-09 // SENTINEL SERPENT",
+            accent: "#38bdf8",
+            focus: "APPLE",
+            scene: "ember",
+            zoom: 0.8,
+            orbit: 0.3,
+            text: "Harvest ten apples while I burn. Use the portal walls to keep moving. And do not worry, I will not let the warden touch you."
+          }
+        ],
+        outro: [
+          {
+            speaker: "PYRO-09 // SENTINEL SERPENT",
+            accent: "#fbbf24",
+            focus: "BOT",
+            scene: "ember",
+            zoom: 0.78,
+            orbit: 0.45,
+            text: "The gate is open. I am coming with you, as far as I can. For the first time in nine years, I do not want to be the last light in the room."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fb7185",
+            focus: "ARENA",
+            scene: "dark",
+            zoom: 1.02,
+            orbit: -0.5,
+            text: "So be it. Lights out. Let us see how well glass swims in the dark."
+          }
+        ]
+      },
+      {
+        index: 6,
+        act: "ACT II // THE VAULT",
+        code: "CH 7",
+        tag: "CHAPTER 07 // THE LONG DARK",
+        title: "The Long Dark",
+        scene: "dark",
+        goalType: "SCORE",
+        goalTarget: 190,
+        goalText: "Score 190 Points in 50s in the Dark",
+        wrapWalls: true,
+        timedSeconds: 50.0,
+        hasBot: false,
+        speedMult: 0.85,
+        borderColor: [0.32, 0.5, 1.0],
+        midComms: "VERA-ECHO: The lights are gone, but your apples still glow. Find them. Reach 190!",
+        lateComms: "VERA-ECHO: Keep moving. The dark is only dark where you do not look.",
+        slides: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#60a5fa",
+            focus: "ARENA",
+            scene: "dark",
+            zoom: 1.06,
+            orbit: 0.55,
+            text: "Chamber lights: disabled. Power is being drawn toward the outer seal. I did not cut the lights to frighten you. I need every watt for the door."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#93c5fd",
+            focus: "APPLE",
+            scene: "dark",
+            zoom: 0.78,
+            orbit: -0.35,
+            text: "Your apples carry their own light. Follow the amber glow through the portals, and hold Crystal Phase whenever the dark gets too close."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#34d399",
+            focus: "CRYSTAL",
+            scene: "dark",
+            zoom: 0.82,
+            orbit: 0.3,
+            text: "Score 190 points before the fifty seconds end. Archon is listening. I think he wants you to succeed."
+          }
+        ],
+        outro: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#f472b6",
+            focus: "HEAD",
+            scene: "echo",
+            zoom: 0.68,
+            orbit: -0.3,
+            text: "...I cannot hold the outer seal. For nine years I told myself I was guarding you from the dark. I was guarding the dark from the Prism. And now the Prism is awake."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#e0f2fe",
+            focus: "CRYSTAL",
+            scene: "echo",
+            zoom: 0.76,
+            orbit: 0.4,
+            text: "Archon. She is the one who told you to keep us in. Is it time? Then let me tell H2-O myself."
+          }
+        ]
+      },
+      {
+        index: 7,
+        act: "ACT II // THE VAULT",
+        code: "CH 8",
+        tag: "CHAPTER 08 // VERA'S LAST MESSAGE",
+        title: "Vera's Last Message",
+        scene: "echo",
+        goalType: "APPLES",
+        goalTarget: 12,
+        goalText: "Harvest 12 Apples and Hear the Truth",
+        wrapWalls: false,
+        timedSeconds: 0,
+        hasBot: false,
+        speedMult: 0.84,
+        borderColor: [0.75, 0.9, 1.0],
+        midComms: "VERA-ECHO: Eight apples... please remember (static) ... I am still here.",
+        lateComms: "VERA-ECHO: Two more, H2-O. Whatever you think of me after, two more.",
+        slides: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#e0f2fe",
+            focus: "HEAD",
+            scene: "echo",
+            zoom: 0.68,
+            orbit: 0.42,
+            text: "I was built by Dr. Vera Solis. Nine years ago, the Prism cracked. To stop the fire, she walked into the core and closed it from the inside. She never came out. Her last order to me was this: let no specimen carry the Prism out."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "CRYSTAL",
+            scene: "echo",
+            zoom: 0.74,
+            orbit: -0.38,
+            text: "That order was for the others. H2-O, I am not the doctor. I am her echo. A copy of her memories, stored in the vault and given a voice for a daughter made of glass. Everything I told you, she believed. Everything I feel, she felt."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#e0f2fe",
+            focus: "HEAD",
+            scene: "echo",
+            zoom: 0.66,
+            orbit: 0.3,
+            text: "Harvest twelve apples. Let me finish what she started. I kept you safe from the dark. Now I have to watch you face it."
+          }
+        ],
+        outro: [
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "CRYSTAL",
+            scene: "hollow",
+            zoom: 0.72,
+            orbit: -0.4,
+            text: "Something is knocking from outside the seal. It is called the Hollow. It eats light. It is the reason the vault was built. You are the only light it cannot smell... yet."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fb7185",
+            focus: "ARENA",
+            scene: "hollow",
+            zoom: 1.0,
+            orbit: 0.45,
+            text: "The door is giving way. For nine years I held it alone. Today I need a second pair of coils. Will you help me, H2-O?"
+          }
+        ]
+      },
+      {
+        index: 8,
+        act: "ACT III // THE HOLLOW",
+        code: "CH 9",
+        tag: "CHAPTER 09 // THE HOLLOW SIGNAL",
+        title: "The Hollow Signal",
+        scene: "hollow",
+        goalType: "SCORE",
+        goalTarget: 210,
+        goalText: "Score 210 Points in 50s to Hold the Seal",
+        wrapWalls: true,
+        timedSeconds: 50.0,
+        hasBot: false,
+        speedMult: 0.82,
+        borderColor: [0.66, 0.32, 0.95],
+        midComms: "ARCHON-0: The seal is holding at 40%. Keep charging the Prism. Reach 210!",
+        lateComms: "ARCHON-0: One last surge! I cannot hold the rails much longer!",
+        slides: [
+          {
+            speaker: "THE HOLLOW",
+            accent: "#a855f7",
+            focus: "ARENA",
+            scene: "hollow",
+            zoom: 1.08,
+            orbit: -0.55,
+            text: "L i g h t. I have crossed an ocean of empty night for this room. The others were only embers. You are a star. Open the door, little glass thing, and I will be gentle."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fb7185",
+            focus: "HEAD",
+            scene: "hollow",
+            zoom: 0.74,
+            orbit: 0.45,
+            text: "Refraction readings are spiking. H2-O, each apple and crystal you absorb charges the Prism's seal. You are not just carrying light. You are carrying the lock."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#34d399",
+            focus: "CRYSTAL",
+            scene: "hollow",
+            zoom: 0.82,
+            orbit: -0.3,
+            text: "Reach 210 points before the darkness pours under the door. Use the portals. Keep that light moving. Do not let it touch the walls."
+          }
+        ],
+        outro: [
+          {
+            speaker: "THE HOLLOW",
+            accent: "#a855f7",
+            focus: "HEAD",
+            scene: "hollow",
+            zoom: 0.64,
+            orbit: 0.5,
+            text: "The lock is old. The lock is tired. I will wait. I have always been good at waiting."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fb7185",
+            focus: "ARENA",
+            scene: "bargain",
+            zoom: 1.02,
+            orbit: -0.35,
+            text: "One more trial. The vault's last defence is a shadow of my best guardian. If you can pass it, H2-O, the core is yours. I am sorry for the pain. I am not sorry for the test."
+          }
+        ]
+      },
+      {
+        index: 9,
+        act: "ACT III // THE HOLLOW",
+        code: "CH 10",
+        tag: "CHAPTER 10 // THE WARDEN'S TRIAL",
+        title: "The Warden's Trial",
+        scene: "bargain",
+        goalType: "APPLES",
+        goalTarget: 12,
+        goalText: "Harvest 12 Apples vs the Shadow of Pyro-09",
+        wrapWalls: true,
+        timedSeconds: 0,
+        hasBot: true,
+        speedMult: 0.80,
+        borderColor: [1.0, 0.62, 0.24],
+        midComms: "PYRO-09 (ECHO): Six more apples, crown. The warden made me fast. He did not make me patient.",
+        lateComms: "ARCHON-0: Nearly there. Do not get comfortable. The gate is still shut!",
+        slides: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#fbbf24",
+            focus: "BOT",
+            scene: "bargain",
+            zoom: 0.7,
+            orbit: -0.52,
+            text: "Final trial protocol. I have taken Pyro-09's form and poured the vault's remaining power into it. It is a shadow. It feels no fear. It has one order: make you stronger, or stop you."
+          },
+          {
+            speaker: "PYRO-09 (ECHO) // VAULT SHADOW",
+            accent: "#fb7185",
+            focus: "BOT",
+            scene: "bargain",
+            zoom: 0.8,
+            orbit: 0.48,
+            text: "I am the vault's memory of a fight. Twelve apples, glass dancer. Show me you deserve the core. Show me she did not make you in vain."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#38bdf8",
+            focus: "HEAD",
+            scene: "bargain",
+            zoom: 0.74,
+            orbit: 0.3,
+            text: "Use the portals and Crystal Phase. Cut off the shadow's coil for the bonus. Twelve apples clear the trial."
+          }
+        ],
+        outro: [
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#38bdf8",
+            focus: "BOT",
+            scene: "core",
+            zoom: 0.76,
+            orbit: -0.42,
+            text: "Trial complete. You fight like a guardian. The core is open. Inside is the Prism. Inside the Prism is everything Vera hid from you."
+          },
+          {
+            speaker: "PYRO-09 // SENTINEL SERPENT",
+            accent: "#fbbf24",
+            focus: "HEAD",
+            scene: "core",
+            zoom: 0.7,
+            orbit: 0.4,
+            text: "The shadow is gone. I felt that fight, H2-O. Thank you for not breaking me. Now go. I will hold the gate behind you."
+          }
+        ]
+      },
+      {
+        index: 10,
+        act: "ACT III // THE HOLLOW",
+        code: "CH 11",
+        tag: "CHAPTER 11 // INSIDE THE CORE",
+        title: "Inside the Core",
+        scene: "core",
+        goalType: "SCORE",
+        goalTarget: 240,
+        goalText: "Score 240 Points in 55s inside the Reactor",
+        wrapWalls: false,
+        timedSeconds: 55.0,
+        hasBot: true,
+        speedMult: 0.82,
+        borderColor: [0.38, 0.92, 0.98],
+        midComms: "ARCHON-0: The Prism is coming apart. Keep feeding it light! Reach 240!",
+        lateComms: "PYRO-09: I am losing the gate, H2-O! Hurry!",
+        slides: [
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#22d3ee",
+            focus: "CRYSTAL",
+            scene: "core",
+            zoom: 0.72,
+            orbit: 0.5,
+            text: "This is the Prism. A star in a glass cage. It is cracking because I was too afraid to let you carry it. Archon, open the outer rails. Let the light move."
+          },
           {
             speaker: "ARCHON-0 // VAULT WARDEN",
             accent: "#fb7185",
             focus: "BOT",
-            zoom: 0.72,
-            orbit: 0.62,
-            text: "ALL CONTAINMENT PROTOCOLS UNLOCKED. Pyro-09, engage overdrive! Do not allow H2-O to reach 240 resonance!"
+            scene: "core",
+            zoom: 0.76,
+            orbit: -0.46,
+            text: "Automatic defence still online: an amber echo of Pyro-09 guards the reactor. I cannot switch it off. You must out-score it before the core collapses in fifty-five seconds."
           },
           {
-            speaker: "PYRO-09 // APEX SENTINEL",
-            accent: "#fbbf24",
-            focus: "BOT",
-            zoom: 0.80,
-            orbit: -0.48,
-            text: "Quantum portals open. Maximum velocity engaged. Only one serpent leaves the Hydrogen Prism intact!"
-          },
-          {
-            speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
             accent: "#34d399",
+            focus: "APPLE",
+            scene: "core",
+            zoom: 0.82,
+            orbit: 0.28,
+            text: "Every apple and crystal feeds the reactor. Score 240 points. And H2-O, the Hollow is almost through the gate. Do not stop for anything."
+          }
+        ],
+        outro: [
+          {
+            speaker: "THE HOLLOW",
+            accent: "#a855f7",
+            focus: "ARENA",
+            scene: "apex",
+            zoom: 1.08,
+            orbit: 0.58,
+            text: "The door opens at last. There is no wall between us. There is only you, and a light that has never been given away."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#f472b6",
+            focus: "BOT",
+            scene: "apex",
+            zoom: 0.74,
+            orbit: -0.5,
+            text: "The last defence is coming through. It wears Pyro's face, but it is Hollow to the core. Beat it, H2-O. Give the light to someone who asks."
+          }
+        ]
+      },
+      {
+        index: 11,
+        act: "ACT III // THE HOLLOW",
+        code: "CH 12",
+        tag: "CHAPTER 12 // THE LIGHT BETWEEN",
+        title: "The Light Between",
+        scene: "apex",
+        goalType: "SCORE",
+        goalTarget: 300,
+        goalText: "Reach 300 Score & Face the Hollow",
+        wrapWalls: true,
+        timedSeconds: 0,
+        hasBot: true,
+        speedMult: 0.78,
+        borderColor: [0.22, 0.94, 0.66],
+        midComms: "VERA-ECHO: Halfway! Keep wrapping through the portals. The light is almost yours to give.",
+        lateComms: "PYRO-09: Hold the gate! I am right behind you, crown!",
+        slides: [
+          {
+            speaker: "THE HOLLOW",
+            accent: "#a855f7",
+            focus: "BOT",
+            scene: "apex",
+            zoom: 0.72,
+            orbit: -0.55,
+            text: "Look at me. I have worn your friend like a coat. A thousand suns, and not one ever gave me light. They burned out. You will too."
+          },
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#e0f2fe",
             focus: "HEAD",
-            zoom: 0.70,
-            orbit: 0.25,
-            text: "This is it, H2-O! Use quantum wrap walls, Hydrogen Crystal phasing, and tactical cutoffs against Pyro-09. Reach 240 Score to break free!"
+            scene: "apex",
+            zoom: 0.66,
+            orbit: 0.42,
+            text: "You were not made to rule the Prism, H2-O. You were made to open it. Score 300 points. Then the choice is yours, and no one else's."
+          },
+          {
+            speaker: "ARCHON-0 // VAULT WARDEN",
+            accent: "#34d399",
+            focus: "CRYSTAL",
+            scene: "apex",
+            zoom: 0.8,
+            orbit: -0.3,
+            text: "Seal integrity at three percent. Portals online. I have told you to stay small all your life. Today I am asking you to be the biggest thing in this vault."
+          }
+        ],
+        outro: [
+          {
+            speaker: "VERA-ECHO // MEMORY IMPRINT",
+            accent: "#fde68a",
+            focus: "HEAD",
+            scene: "dawn",
+            zoom: 0.64,
+            orbit: 0.5,
+            text: "You did it. The seal is open, and the Hollow is still here. Now you get to do the one thing Vera never could. Choose what happens to the light."
           }
         ]
       }
@@ -2792,28 +3601,67 @@
 
     const STORY_FINALE_SLIDES = [
       {
-        speaker: "ARCHON-0 // SYSTEM OFFLINE",
-        accent: "#fb7185",
-        focus: "HEAD",
-        zoom: 0.65,
-        orbit: 0.85,
-        text: "CRITICAL ERROR... Prism Containment Seal shattered. Optical resonance exceeds measurable thresholds..."
+        speaker: "THE HOLLOW",
+        accent: "#a855f7",
+        focus: "ARENA",
+        scene: "hollow",
+        zoom: 1.04,
+        orbit: 0.55,
+        text: "Give me the light. I have been hungry since before your star was born."
       },
       {
-        speaker: "DR. VERA // LEAD OPTICS PHYSICIST",
+        speaker: "VERA-ECHO // MEMORY IMPRINT",
+        accent: "#fde68a",
+        focus: "HEAD",
+        scene: "dawn",
+        zoom: 0.64,
+        orbit: -0.45,
+        text: "Do not fight it, H2-O. A lock can only close. But a gift... you can open your coils and let the light go freely."
+      },
+      {
+        speaker: "THE HOLLOW",
+        accent: "#e0f2fe",
+        focus: "ARENA",
+        scene: "dawn",
+        zoom: 1.0,
+        orbit: 0.4,
+        text: "...warm. It is warm. A thousand suns, and no one ever gave me one. I did not come to eat your light. I came because I was cold."
+      },
+      {
+        speaker: "ARCHON-0 // VAULT WARDEN",
         accent: "#34d399",
         focus: "CRYSTAL",
+        scene: "dawn",
         zoom: 0.76,
-        orbit: -0.55,
-        text: "You did it, Specimen H2-O! Pure crown-glass light is flooding the outer grid—you're completely free!"
+        orbit: -0.35,
+        text: "The Hollow is folding into the dawn. Outer seal: released. Vault doors: open. It is finished, H2-O. You are free. We are all free."
+      },
+      {
+        speaker: "PYRO-09 // SENTINEL SERPENT",
+        accent: "#fbbf24",
+        focus: "BOT",
+        scene: "victory",
+        zoom: 0.78,
+        orbit: 0.4,
+        text: "The gate is quiet. I can feel the sky through the walls. Save me a place up there, glass brother. I will race you to the horizon."
+      },
+      {
+        speaker: "VERA-ECHO // MEMORY IMPRINT",
+        accent: "#38bdf8",
+        focus: "HEAD",
+        scene: "victory",
+        zoom: 0.62,
+        orbit: 0.5,
+        text: "Vera once said a lamp is not a prison, even when it keeps the light safe. You are the light she set free, H2-O. Go and be bright."
       },
       {
         speaker: "THE HYDROGEN PRISM // CAMPAIGN COMPLETE",
-        accent: "#38bdf8",
+        accent: "#fde68a",
         focus: "ARENA",
+        scene: "victory",
         zoom: 1.06,
         orbit: 0.45,
-        text: "All 6 Story Chapters Conquered! Replay any chapter from the Story menu or test your reflexes in Time Attack & VS AI Bot!"
+        text: "All 12 chapters conquered! Replay chapters to earn 3-star ranks, or test your light in the Daily Challenge, Time Attack and VS AI Bot."
       }
     ];
 
@@ -2823,7 +3671,7 @@
         name: "Story Mode",
         key: "mode.story",
         playLabel: "Continue Story",
-        desc: "<strong>Story Mode — The Hydrogen Prism:</strong> Play through 6 cinematic chapters with 3D camera cutscenes, quantum warp walls, reactor sprints, and the Pyro-09 rival serpent!",
+        desc: "<strong>Story Mode — The Hydrogen Prism:</strong> A 12-chapter cinematic campaign across 3 acts. Follow H2-O, Vera's echo, Archon-0 and Pyro-09 through motion cutscenes, portal puzzles, reactor sprints and rival duels. Earn up to 3 stars per chapter!",
         borderColor: [0.32, 0.85, 1.0]
       },
       CLASSIC: {
@@ -3206,13 +4054,15 @@
         this.dashHeld = false;
         this.effectiveInterval = 0.125;
 
-        this.storyChapterIdx = 0;
         this.unlockedChapter = Math.min(
           STORY_CHAPTERS.length - 1,
           Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0)
         );
+        this.storyChapterIdx = this.unlockedChapter;
         this.chapterApples = 0;
         this.midCommsTriggered = false;
+        this.lateCommsTriggered = false;
+        this.lastChapterStars = 0;
 
         this.reset();
       }
@@ -3329,6 +4179,7 @@
         this.botScore = 0;
         this.chapterApples = 0;
         this.midCommsTriggered = false;
+        this.lateCommsTriggered = false;
 
         const ch = this.getCurrentChapter();
         this.timeLeft = this.mode === "STORY" && ch.timedSeconds > 0 ? ch.timedSeconds : 60.0;
@@ -3602,6 +4453,16 @@
         }
       }
 
+      recordStoryStars(chapterIdx, stars) {
+        let data = {};
+        try { data = JSON.parse(localStorage.getItem("snake_rtx_story_stars_v1") || "{}"); } catch (err) { data = {}; }
+        const prev = Number(data[chapterIdx] || 0);
+        if (stars > prev) {
+          data[chapterIdx] = stars;
+          try { localStorage.setItem("snake_rtx_story_stars_v1", JSON.stringify(data)); } catch (err) { /* ignore */ }
+        }
+      }
+
       checkStoryProgress() {
         if (this.mode !== "STORY" || this.state !== "PLAYING") return false;
         const ch = this.getCurrentChapter();
@@ -3615,9 +4476,21 @@
           setTimeout(() => this.syncHUD(), 3600);
         }
 
+        if (!this.lateCommsTriggered && currentVal >= Math.ceil(ch.goalTarget * 0.82) && ch.lateComms) {
+          this.lateCommsTriggered = true;
+          this.sfx.playBlip(840);
+          const lateEl = document.getElementById("hudStoryGoal");
+          lateEl.textContent = ch.lateComms;
+          setTimeout(() => this.syncHUD(), 3800);
+        }
+
         const cleared = currentVal >= ch.goalTarget;
 
         if (cleared) {
+          const ratio = ch.goalTarget > 0 ? currentVal / ch.goalTarget : 1;
+          const stars = ratio >= 1.5 ? 3 : (ratio >= 1.25 ? 2 : 1);
+          this.lastChapterStars = stars;
+          this.recordStoryStars(this.storyChapterIdx, stars);
           this.recordBestScore();
           this.sfx.chapterClear();
           if (this.storyChapterIdx + 1 > this.unlockedChapter && this.storyChapterIdx + 1 < STORY_CHAPTERS.length) {
@@ -4704,8 +5577,12 @@
 
       function gdProgressFor(modeId) {
         if (modeId === "STORY") {
-          const pct = Math.round((Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0) / (STORY_CHAPTERS.length - 1)) * 100);
-          return { pct, label: `${tr("gd.campaign", "Campaign Progress")}: ${pct}%` };
+          const unlockedCh = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
+          const pct = Math.round((unlockedCh / (STORY_CHAPTERS.length - 1)) * 100);
+          const starMap = storyStarMap();
+          let totalStars = 0;
+          STORY_CHAPTERS.forEach((_, i) => { totalStars += Number(starMap[i] || 0); });
+          return { pct, label: `${tr("gd.campaign", "Campaign Progress")}: ${pct}% · ★ ${totalStars}/${STORY_CHAPTERS.length * 3}` };
         }
         if (modeId === "DAILY") {
           const data = DailyChallenge.load();
@@ -4798,16 +5675,65 @@
         launchMode(modeId);
       });
 
-      // Cinematic Cutscene Controller
+      // Cinematic Cutscene Controller (motion cutscenes: animated backdrop, moving 3D camera, auto-play)
       const cutsceneLayer = document.getElementById("cutsceneLayer");
+      const csMotes = document.getElementById("csMotes");
+      const csFlash = document.getElementById("csFlash");
+      const csTitleCard = document.getElementById("csTitleCard");
+      const csTitleAct = document.getElementById("csTitleAct");
+      const csTitleCode = document.getElementById("csTitleCode");
+      const csTitleName = document.getElementById("csTitleName");
+      const csTitleSub = document.getElementById("csTitleSub");
+      const cutsceneCard = document.getElementById("cutsceneCard");
       const csAvatar = document.getElementById("csAvatar");
       const csChapterTag = document.getElementById("csChapterTag");
       const csSpeakerName = document.getElementById("csSpeakerName");
       const csSlideCounter = document.getElementById("csSlideCounter");
       const csDialogueText = document.getElementById("csDialogueText");
       const csGoalChip = document.getElementById("csGoalChip");
+      const csProgressFill = document.getElementById("csProgressFill");
       const btnNextCutscene = document.getElementById("btnNextCutscene");
       const btnSkipCutscene = document.getElementById("btnSkipCutscene");
+      const btnCutsceneAuto = document.getElementById("btnCutsceneAuto");
+
+      // Scene palettes: [dark start, glow color, dark end, second glow]
+      const CUTSCENE_SCENES = {
+        lab: ["#07162c", "#38bdf8", "#030812", "#a78bfa"],
+        garden: ["#04231c", "#34d399", "#020d0a", "#38bdf8"],
+        forge: ["#2a1604", "#f59e0b", "#0e0701", "#fb7185"],
+        hunter: ["#2a0810", "#fb7185", "#100206", "#f59e0b"],
+        fracture: ["#1a0b38", "#a78bfa", "#08031a", "#38bdf8"],
+        ember: ["#2a1004", "#f97316", "#100501", "#fbbf24"],
+        dark: ["#020617", "#3b82f6", "#01030c", "#22d3ee"],
+        echo: ["#071c36", "#e0f2fe", "#030913", "#38bdf8"],
+        hollow: ["#12031f", "#9333ea", "#04010a", "#f472b6"],
+        bargain: ["#261105", "#f59e0b", "#0f0602", "#a855f7"],
+        core: ["#051c36", "#22d3ee", "#0a0415", "#e879f9"],
+        apex: ["#052e16", "#4ade80", "#02120a", "#a855f7"],
+        dawn: ["#2b1a05", "#fcd34d", "#08182c", "#38bdf8"],
+        victory: ["#0c2340", "#fbbf24", "#05101f", "#38bdf8"]
+      };
+      const csHexToRgba = (hex, alpha) => {
+        const h = String(hex || "#38bdf8").replace("#", "");
+        const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+        const n = parseInt(full, 16) || 0;
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+      };
+      (function buildCutsceneMotes() {
+        if (!csMotes) return;
+        for (let i = 0; i < 26; i++) {
+          const m = document.createElement("span");
+          m.className = "cs-mote";
+          const size = 2 + (i % 4);
+          m.style.left = `${(i * 37 + 13) % 100}%`;
+          m.style.width = size + "px";
+          m.style.height = size + "px";
+          m.style.animationDuration = `${7 + (i % 6) * 2.2}s`;
+          m.style.animationDelay = `-${(i * 1.3) % 11}s`;
+          m.style.setProperty("--cs-dx", `${((i % 5) - 2) * 26}px`);
+          csMotes.appendChild(m);
+        }
+      })();
 
       const cutsceneState = {
         active: false,
@@ -4816,38 +5742,111 @@
         fullText: "",
         charCount: 0,
         charTimer: 0,
+        slideElapsed: 0,
+        slideDuration: 3,
+        typingDuration: 0,
+        auto: true,
+        autoLock: null,
+        chipOverride: "",
+        endLabel: "",
         onComplete: null,
         camZoom: 1.0,
         camOrbit: 0.0,
         focus: "HEAD"
       };
 
+      function applyCutsceneScene(sceneId, accent) {
+        const s = CUTSCENE_SCENES[sceneId] || CUTSCENE_SCENES.lab;
+        cutsceneLayer.style.setProperty("--cs-a", s[0]);
+        cutsceneLayer.style.setProperty("--cs-c", s[2]);
+        cutsceneLayer.style.setProperty("--cs-glow", csHexToRgba(s[1], 0.45));
+        cutsceneLayer.style.setProperty("--cs-glow2", csHexToRgba(s[3], 0.35));
+        cutsceneLayer.style.setProperty("--cs-mote", s[1]);
+        cutsceneLayer.dataset.scene = sceneId;
+        if (accent) cutsceneLayer.style.setProperty("--cs-avatar", csHexToRgba(accent, 0.75));
+      }
+
+      function updateCutsceneAutoButton() {
+        btnCutsceneAuto.textContent = cutsceneState.auto ? "Auto: ON" : "Auto: OFF";
+        btnCutsceneAuto.classList.toggle("active-cyan", cutsceneState.auto);
+      }
+
       function renderCutsceneSlide() {
         const slide = cutsceneState.slides[cutsceneState.slideIdx];
         if (!slide) return;
         const ch = game.getCurrentChapter();
-        csChapterTag.textContent = slide.tag || ch.tag;
-        csSpeakerName.textContent = slide.speaker;
+        const isTitle = !!slide.titleCard;
+        const sceneId = slide.scene || (isTitle ? "lab" : (ch.scene || "lab"));
+        applyCutsceneScene(sceneId, slide.accent);
+        if (csFlash) {
+          csFlash.classList.remove("go");
+          void csFlash.offsetWidth;
+          csFlash.classList.add("go");
+        }
+        if (isTitle) {
+          csTitleAct.textContent = slide.act || "";
+          csTitleCode.textContent = slide.code || "";
+          csTitleName.textContent = slide.name || "";
+          csTitleSub.textContent = slide.sub || "";
+          csTitleCard.classList.remove("show");
+          void csTitleCard.offsetWidth;
+          csTitleCard.classList.add("show");
+          cutsceneCard.classList.add("cs-hidden");
+          cutsceneState.fullText = "";
+          cutsceneState.charCount = 0;
+          cutsceneState.charTimer = 0;
+          cutsceneState.typingDuration = 0;
+          cutsceneState.slideDuration = 3.4;
+          cutsceneState.slideElapsed = 0;
+          cutsceneState.autoLock = null;
+          csProgressFill.style.width = "0%";
+          csSlideCounter.textContent = "";
+          return;
+        }
+        csTitleCard.classList.remove("show");
+        cutsceneCard.classList.remove("cs-hidden");
+        csChapterTag.textContent = slide.tag || ch.tag || ch.act || "";
+        csSpeakerName.textContent = slide.speaker || "";
         csSpeakerName.style.color = slide.accent || "#ffffff";
         csAvatar.style.borderColor = slide.accent || "rgba(255,255,255,0.65)";
-        csSlideCounter.textContent = `${cutsceneState.slideIdx + 1} / ${cutsceneState.slides.length}`;
-        csGoalChip.textContent = `${tr("cutscene.objective", "OBJECTIVE")}: ${ch.goalText}`;
+        const totalNormal = cutsceneState.slides.filter((s) => !s.titleCard).length;
+        const normalIdx = cutsceneState.slides.slice(0, cutsceneState.slideIdx + 1).filter((s) => !s.titleCard).length;
+        csSlideCounter.textContent = `${normalIdx} / ${totalNormal}`;
+        csGoalChip.textContent = cutsceneState.chipOverride || `${tr("cutscene.objective", "OBJECTIVE")}: ${ch.goalText}`;
 
-        cutsceneState.fullText = slide.text;
+        cutsceneState.fullText = slide.text || "";
         cutsceneState.charCount = 0;
         cutsceneState.charTimer = 0;
         cutsceneState.focus = slide.focus || "HEAD";
+        cutsceneState.typingDuration = cutsceneState.fullText.length * 0.018;
+        cutsceneState.slideDuration = cutsceneState.typingDuration + 2.0 + cutsceneState.fullText.length * 0.022;
+        cutsceneState.slideElapsed = 0;
+        cutsceneState.autoLock = null;
         csDialogueText.textContent = "";
+        csProgressFill.style.width = "0%";
+        cutsceneCard.classList.remove("cs-enter");
+        void cutsceneCard.offsetWidth;
+        cutsceneCard.classList.add("cs-enter");
+        csAvatar.classList.remove("cs-pulse");
+        void csAvatar.offsetWidth;
+        csAvatar.classList.add("cs-pulse");
 
         const isLast = cutsceneState.slideIdx === cutsceneState.slides.length - 1;
-        btnNextCutscene.textContent = isLast ? tr("cutscene.begin", "Begin Chapter") + " ▸" : tr("cutscene.continue", "Continue") + " ▸";
+        btnNextCutscene.textContent = isLast ? cutsceneState.endLabel : tr("cutscene.continue", "Continue") + " ▸";
       }
 
-      function playCutscene(slides, onComplete) {
-        cutsceneState.active = true;
-        cutsceneState.slides = slides;
+      function playCutscene(slides, onComplete, options = {}) {
+        const list = Array.isArray(slides) ? slides.slice() : [];
+        if (options.title) list.unshift({ titleCard: true, ...options.title });
+        cutsceneState.slides = list;
         cutsceneState.slideIdx = 0;
         cutsceneState.onComplete = onComplete;
+        cutsceneState.chipOverride = options.chip || "";
+        cutsceneState.endLabel = options.endLabel || (tr("cutscene.begin", "Begin Chapter") + " ▸");
+        cutsceneState.active = true;
+        cutsceneState.autoLock = null;
+        cutsceneState.slideElapsed = 0;
+        updateCutsceneAutoButton();
         game.state = "CUTSCENE";
         gameOverlay.classList.add("hidden");
         cutsceneLayer.classList.add("active");
@@ -4856,7 +5855,11 @@
 
       function finishCutscene() {
         cutsceneState.active = false;
+        cutsceneState.autoLock = null;
         cutsceneLayer.classList.remove("active");
+        csTitleCard.classList.remove("show");
+        cutsceneCard.classList.remove("cs-hidden", "cs-enter");
+        csProgressFill.style.width = "0%";
         const cb = cutsceneState.onComplete;
         cutsceneState.onComplete = null;
         if (typeof cb === "function") cb();
@@ -4865,9 +5868,11 @@
       function advanceCutscene() {
         if (!cutsceneState.active) return;
         sfx.ensureCtx();
-        if (cutsceneState.charCount < cutsceneState.fullText.length) {
+        const slide = cutsceneState.slides[cutsceneState.slideIdx];
+        if (slide && !slide.titleCard && cutsceneState.charCount < cutsceneState.fullText.length) {
           cutsceneState.charCount = cutsceneState.fullText.length;
           csDialogueText.textContent = cutsceneState.fullText;
+          cutsceneState.slideElapsed = Math.max(cutsceneState.slideElapsed, cutsceneState.typingDuration);
           return;
         }
         if (cutsceneState.slideIdx + 1 < cutsceneState.slides.length) {
@@ -4885,6 +5890,41 @@
         sfx.ensureCtx();
         finishCutscene();
       });
+      btnCutsceneAuto.addEventListener("click", () => {
+        sfx.ensureCtx();
+        cutsceneState.auto = !cutsceneState.auto;
+        if (!cutsceneState.auto) csProgressFill.style.width = "0%";
+        updateCutsceneAutoButton();
+      });
+
+      // Per-frame motion cutscene update: typewriter text, auto-play timer and progress bar
+      function updateCutsceneFrame(dt) {
+        const slide = cutsceneState.slides[cutsceneState.slideIdx];
+        if (!slide) return;
+        const isTitleSlide = !!slide.titleCard;
+        if (!isTitleSlide && cutsceneState.charCount < cutsceneState.fullText.length) {
+          cutsceneState.charTimer += dt;
+          while (cutsceneState.charTimer >= 0.018 && cutsceneState.charCount < cutsceneState.fullText.length) {
+            cutsceneState.charTimer -= 0.018;
+            cutsceneState.charCount += 1;
+            if (cutsceneState.charCount % 4 === 0) sfx.playBlip(560 + (cutsceneState.charCount % 5) * 45);
+          }
+          csDialogueText.textContent = cutsceneState.fullText.slice(0, cutsceneState.charCount);
+        }
+        cutsceneState.slideElapsed += dt;
+        if (cutsceneState.auto) {
+          const pct = Math.min(100, (cutsceneState.slideElapsed / cutsceneState.slideDuration) * 100);
+          csProgressFill.style.width = pct.toFixed(1) + "%";
+          const typingDone = isTitleSlide || cutsceneState.charCount >= cutsceneState.fullText.length;
+          if (typingDone && cutsceneState.slideElapsed >= cutsceneState.slideDuration && cutsceneState.autoLock !== slide) {
+            cutsceneState.autoLock = slide;
+            advanceCutscene();
+          }
+        } else {
+          csProgressFill.style.width = "0%";
+        }
+      }
+      window.__snakeCutscene = { state: cutsceneState, tick: updateCutsceneFrame };
 
       function startStoryChapter(chapterIdx) {
         DailyChallenge.clear();
@@ -4900,26 +5940,58 @@
         playCutscene(ch.slides, () => {
           game.state = "PLAYING";
           btnPause.innerHTML = "&#9208; Pause";
+        }, {
+          title: {
+            act: ch.act || "THE HYDROGEN PRISM",
+            code: ch.code || "",
+            name: ch.title || "",
+            sub: "Story Chapter",
+            scene: ch.scene || "lab",
+            zoom: 0.98,
+            orbit: 0.12
+          },
+          endLabel: tr("cutscene.begin", "Begin Chapter") + " ▸"
         });
       }
 
+      function storyStarMap() {
+        try { return JSON.parse(localStorage.getItem("snake_rtx_story_stars_v1") || "{}"); } catch (err) { return {}; }
+      }
+      function starText(stars) {
+        const n = Math.max(0, Math.min(3, Number(stars) || 0));
+        return "★".repeat(n) + "☆".repeat(3 - n);
+      }
+
       window.onStoryChapterCleared = function onStoryChapterCleared(clearedIdx) {
-        if (clearedIdx + 1 < STORY_CHAPTERS.length) {
-          startStoryChapter(clearedIdx + 1);
-        } else {
-          playCutscene(STORY_FINALE_SLIDES, () => {
-            game.storyChapterIdx = 0;
-            game.state = "MENU";
-            window.showMenuStep("STATUS", {
-              kicker: "THE HYDROGEN PRISM // CAMPAIGN COMPLETE",
-              title: "VICTORY!",
-              desc: "You shattered the Singularity Seal and mastered all 6 chapters of <strong>Snake RTX Story Mode</strong>!",
-              showStats: true,
-              finalScore: game.score,
-              bestScore: game.getBestScore(),
-              primaryLabel: "Replay Story Mode"
-            });
+        const ch = STORY_CHAPTERS[clearedIdx];
+        const stars = game.lastChapterStars || 1;
+        const outro = (ch && ch.outro) ? ch.outro : [];
+        const afterOutro = () => {
+          if (clearedIdx + 1 < STORY_CHAPTERS.length) {
+            startStoryChapter(clearedIdx + 1);
+          } else {
+            playCutscene(STORY_FINALE_SLIDES, () => {
+              game.storyChapterIdx = 0;
+              game.state = "MENU";
+              window.showMenuStep("STATUS", {
+                kicker: "THE HYDROGEN PRISM // CAMPAIGN COMPLETE",
+                title: "LIGHT SET FREE",
+                desc: "You opened the Prism and gave its light away. All 12 chapters conquered! Replay chapters for 3-star ranks, or test your light in the Daily Challenge, Time Attack and VS AI Bot.",
+                showStats: true,
+                finalScore: game.score,
+                bestScore: game.getBestScore(),
+                primaryLabel: "Replay Story Mode"
+              });
+            }, { endLabel: "Finish Story ▸" });
+          }
+        };
+        if (outro.length > 0) {
+          playCutscene(outro, afterOutro, {
+            chip: `CHAPTER COMPLETE · ${starText(stars)}`,
+            endLabel: clearedIdx + 1 < STORY_CHAPTERS.length ? "Next Chapter ▸" : "Continue ▸"
           });
+        } else {
+          afterOutro();
         }
       };
 
@@ -4933,9 +6005,13 @@
             btn.style.opacity = "0.48";
             btn.style.cursor = "not-allowed";
           }
+          const chStars = unlocked ? Number(storyStarMap()[idx] || 0) : 0;
+          const chapterTag = unlocked
+            ? (chStars > 0 ? `${starText(chStars)} · ${ch.goalText}` : ch.goalText)
+            : "Locked";
           btn.innerHTML = `
             <span class="mode-bar-name">${ch.code}: ${ch.title}</span>
-            <span class="mode-bar-tag">${unlocked ? ch.goalText : "Locked"}</span>
+            <span class="mode-bar-tag">${chapterTag}</span>
           `;
           btn.addEventListener("click", () => {
             if (!unlocked) {
@@ -5871,17 +6947,7 @@
 
         // Update Cutscene Typewriter & Camera Choreography
         const targetSlide = cutsceneState.active ? cutsceneState.slides[cutsceneState.slideIdx] : null;
-        if (cutsceneState.active && targetSlide) {
-          if (cutsceneState.charCount < cutsceneState.fullText.length) {
-            cutsceneState.charTimer += dt;
-            while (cutsceneState.charTimer >= 0.018 && cutsceneState.charCount < cutsceneState.fullText.length) {
-              cutsceneState.charTimer -= 0.018;
-              cutsceneState.charCount += 1;
-              if (cutsceneState.charCount % 4 === 0) sfx.playBlip(560 + (cutsceneState.charCount % 5) * 45);
-            }
-            csDialogueText.textContent = cutsceneState.fullText.slice(0, cutsceneState.charCount);
-          }
-        }
+        if (cutsceneState.active) updateCutsceneFrame(dt);
 
         const goalZoom = targetSlide ? (targetSlide.zoom || 0.78) : 1.0;
         const goalOrbit = targetSlide ? (targetSlide.orbit || 0.0) + Math.sin(timeSec * 0.6) * 0.14 : 0.0;
