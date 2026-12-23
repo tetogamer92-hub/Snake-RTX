@@ -973,37 +973,57 @@
 
     .overlay-card.hidden { display: none; }
 
-    /* ===== Geometry Dash Style Level Select ===== */
-    .gd-screen { position: fixed; inset: 0; z-index: 31; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; pointer-events: auto; }
+    /* ===== Mode Select (Liquid Glass) ===== */
+    .gd-screen { position: fixed; inset: 0; z-index: 31; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: auto; }
     .gd-screen.hidden { display: none; }
-    .gd-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #150b38 0%, #2a1466 45%, #0f1f5c 100%); transition: background 0.45s ease; }
-    .gd-hex { position: absolute; inset: 0; opacity: 0.4; background-image: radial-gradient(circle at 20% 25%, rgba(168,85,247,.38), transparent 28%), radial-gradient(circle at 80% 30%, rgba(56,189,248,.32), transparent 30%), radial-gradient(circle at 50% 80%, rgba(236,72,153,.24), transparent 35%); filter: blur(6px); }
-    .gd-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; background: repeating-linear-gradient(90deg, rgba(255,255,255,.20) 0 2px, transparent 2px 80px), linear-gradient(180deg, rgba(20,16,70,.25), rgba(8,8,34,.75)); border-top: 2px solid rgba(255,255,255,.88); box-shadow: 0 -2px 20px rgba(255,255,255,.55); }
-    .gd-top { position: absolute; top: 16px; left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
-    .gd-back { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #0a2a12; background: radial-gradient(circle at 35% 28%, #8df79c, #2ecc40 55%, #12812a); color: #fff; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: inset 0 3px 4px rgba(255,255,255,.65), inset 0 -4px 6px rgba(0,60,15,.6), 0 6px 14px rgba(0,0,0,.45); }
-    .gd-back:hover { transform: scale(1.06); }
-    .gd-heading { text-align: center; font-size: 30px; font-weight: 900; letter-spacing: 0.08em; color: #fff; text-shadow: 0 3px 0 #0b1030, 0 0 22px rgba(90,170,255,.8); }
-    .gd-heading small { display: block; font-size: 12px; letter-spacing: 0.32em; color: #ffd76a; }
-    .gd-stage { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 22px; width: 100%; padding: 0 16px; margin-top: 4vh; }
-    .gd-arrow { width: 64px; height: 82px; border-radius: 16px; border: 3px solid #0b2b5c; background: linear-gradient(180deg, #67d4ff, #2b8fe6 55%, #1a5fb8); color: #fff; font-size: 38px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: inset 0 4px 5px rgba(255,255,255,.65), inset 0 -5px 8px rgba(10,40,110,.7), 0 8px 18px rgba(0,0,0,.45); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
-    .gd-arrow:hover { transform: translateY(-2px) scale(1.04); }
-    .gd-arrow:active { transform: translateY(1px) scale(.98); }
-    .gd-card { position: relative; width: min(420px, calc(100vw - 160px)); background: linear-gradient(180deg, #3f97ea 0%, #2367c4 45%, #164a9c 100%); border: 4px solid #0d2c63; border-radius: 22px; padding: 18px 20px 16px; text-align: center; box-shadow: inset 0 4px 0 rgba(255,255,255,.35), inset 0 -6px 0 rgba(8,30,80,.55), 0 16px 34px rgba(0,0,0,.5); }
-    .gd-face { width: 104px; height: 104px; margin: -6px auto 4px; display: flex; align-items: center; justify-content: center; }
-    .gd-face svg { filter: drop-shadow(0 5px 8px rgba(0,0,0,.45)); }
-    .gd-stars { font-size: 15px; font-weight: 900; color: #ffe66d; text-shadow: 0 2px 0 rgba(0,0,0,.45); letter-spacing: 1px; }
-    .gd-name { margin-top: 6px; font-size: 25px; font-weight: 900; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.55), 0 0 14px rgba(120,200,255,.55); }
-    .gd-meta { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #ffe08a; margin-top: 3px; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
-    .gd-progress { position: relative; height: 22px; margin: 13px 0 4px; border-radius: 999px; background: #0c2a5a; border: 2px solid #081c40; overflow: hidden; box-shadow: inset 0 3px 5px rgba(0,0,0,.55); }
-    .gd-progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(180deg, #9dff9d, #2ecc40 60%, #1a9a2e); box-shadow: inset 0 2px 0 rgba(255,255,255,.55); transition: width 0.35s ease; }
-    .gd-progress span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.85); letter-spacing: 0.04em; }
-    .gd-desc { font-size: 12.5px; line-height: 1.5; color: #e6f2ff; text-shadow: 0 1px 3px rgba(0,0,0,.6); margin-top: 8px; min-height: 55px; }
-    .gd-play { margin-top: 11px; width: 100%; padding: 13px 20px; border-radius: 999px; border: 3px solid #0b3b17; background: linear-gradient(180deg, #a8ffb0, #35d94b 55%, #17962c); color: #08300f; font-family: inherit; font-size: 18px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; box-shadow: inset 0 3px 0 rgba(255,255,255,.7), inset 0 -4px 0 rgba(0,80,20,.45), 0 8px 16px rgba(0,0,0,.4); }
-    .gd-play:hover { filter: brightness(1.08); transform: translateY(-1px); }
-    .gd-dots { position: relative; z-index: 2; display: flex; gap: 7px; margin-top: 16px; flex-wrap: wrap; justify-content: center; padding: 0 20px; }
-    .gd-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.30); border: 1px solid rgba(255,255,255,.45); cursor: pointer; }
-    .gd-dot.active { background: #ffe66d; box-shadow: 0 0 10px rgba(255,230,109,.9); }
-    @media (max-height: 700px) { .gd-face { width: 74px; height: 74px; } .gd-desc { min-height: 34px; font-size: 11.5px; } .gd-stage { margin-top: 3vh; } .gd-arrow { width: 50px; height: 66px; font-size: 30px; } }
+    .gd-panel { position: relative; width: 100%; max-width: 940px; max-height: calc(100vh - 32px); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: 26px; background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 45%, rgba(56, 189, 248, 0.14) 100%); backdrop-filter: blur(14px) saturate(180%) brightness(1.08); -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.08); border: 1px solid rgba(255, 255, 255, 0.36); border-top-color: rgba(255, 255, 255, 0.72); border-left-color: rgba(255, 255, 255, 0.52); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.75), inset 0 -2px 4px rgba(56, 189, 248, 0.32), inset 2px 0 3px rgba(251, 113, 133, 0.24), 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 42px rgba(56, 189, 248, 0.18); }
+    .gd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gd-back { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.38); border-top-color: rgba(255, 255, 255, 0.78); background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 52%, rgba(56, 189, 248, 0.16) 100%); backdrop-filter: blur(12px) saturate(190%); -webkit-backdrop-filter: blur(12px) saturate(190%); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.85), inset 0 -1.5px 2px rgba(56, 189, 248, 0.42), 0 10px 24px rgba(0, 0, 0, 0.42); transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+    .gd-back:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.72); box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95), 0 12px 28px rgba(56, 189, 248, 0.26); }
+    .gd-back:active { transform: translateY(1px) scale(0.98); }
+    .gd-title-wrap { flex: 1; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+    .gd-title { font-size: 24px; line-height: 1.15; font-weight: 900; letter-spacing: -0.01em; text-transform: uppercase; background: linear-gradient(135deg, #ffffff 30%, #bae6fd 65%, #fda4af 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45)); }
+    .gd-count { min-width: 58px; text-align: center; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: #bae6fd; background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.28); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4); }
+    .gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; }
+    .gd-tile { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px 16px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.24); border-top-color: rgba(255, 255, 255, 0.52); background: linear-gradient(145deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 60%, rgba(56, 189, 248, 0.10) 100%); color: #fff; font-family: inherit; cursor: pointer; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 6px 16px rgba(0, 0, 0, 0.28); transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease; }
+    .gd-tile:hover { transform: translateY(-2px); border-color: rgba(125, 211, 252, 0.7); background: linear-gradient(145deg, rgba(56, 189, 248, 0.26) 0%, rgba(52, 211, 153, 0.12) 100%); }
+    .gd-tile.active { transform: translateY(-2px); border-color: rgba(125, 211, 252, 0.9); border-top-color: #ffffff; background: linear-gradient(145deg, rgba(56, 189, 248, 0.44) 0%, rgba(52, 211, 153, 0.28) 100%); box-shadow: inset 0 1.5px 1.5px rgba(255, 255, 255, 0.92), 0 10px 26px rgba(56, 189, 248, 0.35); }
+    .gd-tile-face { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; }
+    .gd-tile-face svg { width: 46px; height: 46px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.42)); }
+    .gd-tile-name { font-size: 11.5px; font-weight: 800; line-height: 1.25; letter-spacing: 0.01em; text-align: center; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75); }
+    .gd-tile-stars { font-size: 9.5px; font-weight: 800; letter-spacing: 1px; color: #fde68a; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+    .gd-tile-bar { position: absolute; left: 14px; right: 14px; bottom: 7px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+    .gd-tile-bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #34d399); }
+    .gd-detail { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.28); border-top-color: rgba(255, 255, 255, 0.58); background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 24px rgba(0, 0, 0, 0.3); }
+    .gd-face { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+    .gd-face svg { width: 84px; height: 84px; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45)); }
+    .gd-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .gd-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+    .gd-name { font-size: 22px; line-height: 1.1; font-weight: 900; letter-spacing: -0.01em; background: linear-gradient(135deg, #ffffff 30%, #bae6fd 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45)); }
+    .gd-stars { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #fde68a; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55); white-space: nowrap; }
+    .gd-meta { font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #bae6fd; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.7); }
+    .gd-desc { font-size: 12.5px; line-height: 1.5; color: #f1f5f9; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+    .gd-desc strong { color: #7dd3fc; }
+    .gd-progress { position: relative; height: 20px; margin-top: 4px; border-radius: 999px; background: rgba(4, 10, 24, 0.55); border: 1px solid rgba(255, 255, 255, 0.26); overflow: hidden; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); }
+    .gd-progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, rgba(56, 189, 248, 0.92), rgba(52, 211, 153, 0.92)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); transition: width 0.35s ease; }
+    .gd-progress span { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); }
+    .gd-play { padding: 14px 30px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.72); border-top-color: #ffffff; background: linear-gradient(135deg, rgba(56, 189, 248, 0.52) 0%, rgba(52, 211, 153, 0.44) 100%); color: #ffffff; font-family: inherit; font-size: 17px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); white-space: nowrap; cursor: pointer; box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.9), inset 0 -2px 4px rgba(14, 116, 144, 0.45), 0 14px 32px rgba(56, 189, 248, 0.35); transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
+    .gd-play:hover { transform: translateY(-2px) scale(1.02); background: linear-gradient(135deg, rgba(56, 189, 248, 0.68) 0%, rgba(52, 211, 153, 0.58) 100%); box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.96), 0 18px 38px rgba(56, 189, 248, 0.5); }
+    .gd-play:active { transform: translateY(1px) scale(0.99); }
+    [dir="rtl"] .gd-back { transform: scaleX(-1); }
+    @media (max-width: 720px) {
+      .gd-panel { padding: 16px; gap: 11px; border-radius: 22px; }
+      .gd-title { font-size: 19px; }
+      .gd-grid { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; }
+      .gd-tile-face, .gd-tile-face svg { width: 38px; height: 38px; }
+      .gd-tile-name { font-size: 10.5px; }
+      .gd-detail { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 10px; padding: 14px; }
+      .gd-name-row { justify-content: center; }
+      .gd-info { align-items: center; }
+      .gd-desc { font-size: 12px; }
+      .gd-play { width: 100%; }
+    }
+    @media (max-height: 640px) { .gd-face, .gd-face svg { width: 64px; height: 64px; } .gd-desc { font-size: 11.5px; } }
 
     /* ===== Language Selector (inside Settings) ===== */
     .lang-search { width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.10); color: #fff; font-family: inherit; font-size: 12px; outline: none; }
@@ -1069,33 +1089,35 @@
     </div>
   </header>
 
-  <!-- Geometry Dash Style Level Select (full screen) -->
+  <!-- Mode Select (Liquid Glass) -->
   <div id="gdScreen" class="gd-screen hidden">
-    <div id="gdBg" class="gd-bg"></div>
-    <div class="gd-hex"></div>
-    <div class="gd-floor"></div>
-    <div class="gd-top">
-      <button id="btnGdBack" class="gd-back" title="Back">&#10094;</button>
-      <div class="gd-heading">SNAKE RTX<small>LEVEL SELECT</small></div>
-      <div style="width: 52px;"></div>
-    </div>
-    <div class="gd-stage">
-      <button id="gdPrev" class="gd-arrow" title="Previous">&#10094;</button>
-      <div id="gdCard" class="gd-card">
-        <div id="gdFace" class="gd-face"></div>
-        <div id="gdStars" class="gd-stars"></div>
-        <div id="gdName" class="gd-name"></div>
-        <div id="gdMeta" class="gd-meta"></div>
-        <div class="gd-progress">
-          <div id="gdProgressFill" class="gd-progress-fill"></div>
-          <span id="gdProgressText"></span>
+    <div class="gd-panel">
+      <div class="gd-top">
+        <button id="btnGdBack" class="gd-back" title="Back">&#10094;</button>
+        <div class="gd-title-wrap">
+          <div class="overlay-kicker">SNAKE RTX</div>
+          <h2 id="gdTitle" class="gd-title">Select Mode</h2>
         </div>
-        <div id="gdDesc" class="gd-desc"></div>
+        <div class="gd-count"><span id="gdCount">1</span> / 13</div>
+      </div>
+      <div id="gdGrid" class="gd-grid" role="group" aria-label="Game Modes"></div>
+      <div class="gd-detail">
+        <div id="gdFace" class="gd-face"></div>
+        <div class="gd-info">
+          <div class="gd-name-row">
+            <span id="gdName" class="gd-name"></span>
+            <span id="gdStars" class="gd-stars"></span>
+          </div>
+          <div id="gdMeta" class="gd-meta"></div>
+          <div id="gdDesc" class="gd-desc"></div>
+          <div class="gd-progress">
+            <div id="gdProgressFill" class="gd-progress-fill"></div>
+            <span id="gdProgressText"></span>
+          </div>
+        </div>
         <button id="gdPlay" class="gd-play">PLAY</button>
       </div>
-      <button id="gdNext" class="gd-arrow" title="Next">&#10095;</button>
     </div>
-    <div id="gdDots" class="gd-dots"></div>
   </div>
 
   <!-- Start / Pause / Game Over Overlay -->
@@ -4283,18 +4305,20 @@
       const btnSwitchMode = document.getElementById("btnSwitchMode");
       let currentMenuStep = "START";
 
-      // ===== Geometry Dash Style Level Select Controller =====
+      // ===== Mode Select Controller (Liquid Glass) =====
       const gdState = { index: Math.max(0, MODE_ORDER.indexOf(game.mode)) };
+      const gdGridEl = document.getElementById("gdGrid");
       const gdFaceEl = document.getElementById("gdFace");
       const gdNameEl = document.getElementById("gdName");
       const gdMetaEl = document.getElementById("gdMeta");
       const gdStarsEl = document.getElementById("gdStars");
       const gdDescEl = document.getElementById("gdDesc");
-      const gdBgEl = document.getElementById("gdBg");
       const gdProgressFill = document.getElementById("gdProgressFill");
       const gdProgressText = document.getElementById("gdProgressText");
-      const gdDotsEl = document.getElementById("gdDots");
       const gdPlayEl = document.getElementById("gdPlay");
+      const gdCountEl = document.getElementById("gdCount");
+      const gdTitleEl = document.getElementById("gdTitle");
+      let gdTiles = [];
 
       function gdFaceSvg(diff) {
         const palettes = {
@@ -4326,42 +4350,75 @@
         return `<svg width="104" height="104" viewBox="0 0 120 120">${horns}<circle cx="60" cy="60" r="50" fill="${p[1]}" stroke="${p[2]}" stroke-width="6"/><circle cx="60" cy="60" r="43" fill="${p[0]}" opacity="0.85"/>${eyes}${mouth}${extra}</svg>`;
       }
 
+      function gdProgressFor(modeId) {
+        if (modeId === "STORY") {
+          const pct = Math.round((Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0) / (STORY_CHAPTERS.length - 1)) * 100);
+          return { pct, label: `${tr("gd.campaign", "Campaign Progress")}: ${pct}%` };
+        }
+        const best = Number(game.bestScores[modeId] || 0);
+        return { pct: Math.min(100, best), label: `${tr("gd.best", "Best Score")}: ${best}` };
+      }
+
+      function buildGdGrid() {
+        gdGridEl.innerHTML = "";
+        gdTiles = MODE_ORDER.map((modeId, idx) => {
+          const mode = GAME_MODES[modeId];
+          const info = GD_INFO[modeId];
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "gd-tile";
+          tile.title = mode.name;
+          const face = document.createElement("span");
+          face.className = "gd-tile-face";
+          face.innerHTML = gdFaceSvg(info.diff);
+          const name = document.createElement("span");
+          name.className = "gd-tile-name";
+          const stars = document.createElement("span");
+          stars.className = "gd-tile-stars";
+          stars.textContent = "★".repeat(info.stars);
+          const bar = document.createElement("span");
+          bar.className = "gd-tile-bar";
+          const barFill = document.createElement("i");
+          bar.appendChild(barFill);
+          tile.append(face, name, stars, bar);
+          tile.addEventListener("click", () => {
+            if (gdState.index === idx) return;
+            gdState.index = idx;
+            sfx.playBlip(620);
+            renderGdCard();
+          });
+          gdGridEl.appendChild(tile);
+          return { tile, name, barFill };
+        });
+      }
+
       function renderGdCard() {
         const modeId = MODE_ORDER[gdState.index];
         const mode = GAME_MODES[modeId];
         const info = GD_INFO[modeId];
+        const progress = gdProgressFor(modeId);
+
+        if (gdTiles.length !== MODE_ORDER.length) buildGdGrid();
+        if (gdTitleEl) gdTitleEl.textContent = tr("gd.levelSelect", "Select Mode");
+        gdTiles.forEach((t, idx) => {
+          const id = MODE_ORDER[idx];
+          const m = GAME_MODES[id];
+          const p = gdProgressFor(id);
+          t.name.textContent = tr(m.key, m.name);
+          t.barFill.style.width = `${Math.max(0, Math.min(100, p.pct))}%`;
+          t.tile.classList.toggle("active", idx === gdState.index);
+          t.tile.setAttribute("aria-pressed", idx === gdState.index ? "true" : "false");
+        });
+
         gdFaceEl.innerHTML = gdFaceSvg(info.diff);
         gdStarsEl.textContent = "★ ".repeat(info.stars).trim();
         gdNameEl.textContent = tr(mode.key, mode.name);
         gdMetaEl.textContent = `${info.diff}  •  ${info.tag}`;
         gdDescEl.innerHTML = mode.desc;
-        gdBgEl.style.background = `linear-gradient(180deg, ${info.bg[0]} 0%, ${info.bg[1]} 52%, ${info.bg[2]} 100%)`;
         gdPlayEl.textContent = tr("gd.play", "PLAY");
-
-        let pct = 0;
-        let label = "";
-        if (modeId === "STORY") {
-          pct = Math.round((Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0) / (STORY_CHAPTERS.length - 1)) * 100);
-          label = `${tr("gd.campaign", "Campaign Progress")}: ${pct}%`;
-        } else {
-          const best = Number(game.bestScores[modeId] || 0);
-          pct = Math.min(100, best);
-          label = `${tr("gd.best", "Best Score")}: ${best}`;
-        }
-        gdProgressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-        gdProgressText.textContent = label;
-
-        gdDotsEl.innerHTML = "";
-        MODE_ORDER.forEach((id, idx) => {
-          const dot = document.createElement("div");
-          dot.className = "gd-dot" + (idx === gdState.index ? " active" : "");
-          dot.addEventListener("click", () => {
-            gdState.index = idx;
-            sfx.playBlip(620);
-            renderGdCard();
-          });
-          gdDotsEl.appendChild(dot);
-        });
+        if (gdCountEl) gdCountEl.textContent = String(gdState.index + 1);
+        gdProgressFill.style.width = `${Math.max(0, Math.min(100, progress.pct))}%`;
+        gdProgressText.textContent = progress.label;
       }
 
       function gdStep(delta) {
@@ -4370,8 +4427,6 @@
         renderGdCard();
       }
 
-      document.getElementById("gdPrev").addEventListener("click", () => gdStep(-1));
-      document.getElementById("gdNext").addEventListener("click", () => gdStep(1));
       document.getElementById("btnGdBack").addEventListener("click", () => window.showMenuStep("START"));
       gdPlayEl.addEventListener("click", () => {
         const modeId = MODE_ORDER[gdState.index];
@@ -4479,6 +4534,7 @@
         highlightModeBar("STORY");
         document.getElementById("btnDash").style.display = "none";
         game.reset();
+        gdScreen.classList.add("hidden");
         const ch = game.getCurrentChapter();
         playCutscene(ch.slides, () => {
           game.state = "PLAYING";
@@ -4583,6 +4639,7 @@
         game.state = "PLAYING";
         document.getElementById("btnDash").style.display = modeId === "DASH" ? "inline-flex" : "none";
         btnPause.innerHTML = "&#9208; Pause";
+        gdScreen.classList.add("hidden");
         gameOverlay.classList.add("hidden");
       }
 
