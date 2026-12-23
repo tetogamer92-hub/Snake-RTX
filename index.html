@@ -1205,7 +1205,7 @@
           <div class="overlay-kicker">SNAKE RTX</div>
           <h2 id="gdTitle" class="gd-title">Select Mode</h2>
         </div>
-        <div class="gd-count"><span id="gdCount">1</span> / 13</div>
+        <div class="gd-count"><span id="gdCount">1</span> / 14</div>
       </div>
       <div id="gdGrid" class="gd-grid" role="group" aria-label="Game Modes"></div>
       <div class="gd-detail">
@@ -2921,10 +2921,18 @@
         playLabel: "Play Hyper-Dash Overdrive",
         desc: "<strong>Hyper-Dash Overdrive:</strong> Hold <strong>Shift</strong> (or the ⚡ Dash button) to overclock to 2× speed. Dispersion flares and every apple earns <strong>2× points</strong>!",
         borderColor: [1.0, 0.84, 0.28]
+      },
+      DAILY: {
+        id: "DAILY",
+        name: "Daily Challenge",
+        key: "mode.daily",
+        playLabel: "Play Daily Challenge",
+        desc: "<strong>Daily Challenge:</strong> One seeded run per day. Every player gets the same 27×27 arena, the same apple spawns and the same crystals today. Finish a run each day to grow your streak!",
+        borderColor: [0.45, 0.9, 0.62]
       }
     };
 
-    const MODE_ORDER = ["STORY", "CLASSIC", "PORTAL", "TIME_ATTACK", "BOT", "ZEN", "BLACKOUT", "SPLITTER", "ALCHEMY", "COLLAPSE", "LASER", "DUEL", "DASH"];
+    const MODE_ORDER = ["STORY", "CLASSIC", "DAILY", "PORTAL", "TIME_ATTACK", "BOT", "ZEN", "BLACKOUT", "SPLITTER", "ALCHEMY", "COLLAPSE", "LASER", "DUEL", "DASH"];
 
     // Geometry Dash style difficulty metadata for each mode card
     const GD_INFO = {
@@ -2940,13 +2948,133 @@
       COLLAPSE:   { diff: "Demon",   stars: 10, tag: "Shrinking Arena", bg: ["#3b0a04", "#ea580c", "#180402"] },
       LASER:      { diff: "Demon",   stars: 10, tag: "Beam Hazards",   bg: ["#3a0610", "#dc2626", "#15020a"] },
       DUEL:       { diff: "Harder",  stars: 7, tag: "2 Players",      bg: ["#3b2404", "#f59e0b", "#170e02"] },
-      DASH:       { diff: "Insane",  stars: 8, tag: "Overdrive 2×",   bg: ["#3a3204", "#eab308", "#171402"] }
+      DASH:       { diff: "Insane",  stars: 8, tag: "Overdrive 2×",   bg: ["#3a3204", "#eab308", "#171402"] },
+      DAILY:      { diff: "Normal",  stars: 3, tag: "Seeded Daily",   bg: ["#06321f", "#059669", "#03170f"] }
     };
 
     const SPEED_INTERVALS = {
       chill: 0.155,
       normal: 0.125,
       hyper: 0.090
+    };
+
+    // ==========================================================================
+    // DAILY CHALLENGE: seeded run per calendar day + local streak (no backend)
+    // ==========================================================================
+    const DailyChallenge = {
+      STORAGE_KEY: "snake_rtx_daily_v1",
+      appleRng: null,
+      crystalRng: null,
+      currentKey: null,
+
+      pad(n) {
+        return String(n).padStart(2, "0");
+      },
+      dateKey(d) {
+        return `${d.getFullYear()}-${this.pad(d.getMonth() + 1)}-${this.pad(d.getDate())}`;
+      },
+      infoFor(dayKey) {
+        const p = String(dayKey).split("-").map(Number);
+        const d = new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+        const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+        return { key: dayKey, yesterdayKey: this.dateKey(y) };
+      },
+      labelFor(dayKey) {
+        const p = String(dayKey).split("-").map(Number);
+        const d = new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+        return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      },
+      today() {
+        const now = new Date();
+        const key = this.dateKey(now);
+        const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        return { key, yesterdayKey: this.dateKey(y), label: this.labelFor(key) };
+      },
+      hash(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      },
+      mulberry32(a) {
+        return function () {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      },
+      seedFor(dayKey) {
+        return this.hash("snake-rtx-daily-" + dayKey);
+      },
+      beginRun(dayKey) {
+        const key = dayKey || this.today().key;
+        const seed = this.seedFor(key);
+        this.currentKey = key;
+        this.appleRng = this.mulberry32(seed);
+        this.crystalRng = this.mulberry32((seed ^ 0x9e3779b9) >>> 0);
+        return seed;
+      },
+      clear() {
+        this.appleRng = null;
+        this.crystalRng = null;
+        this.currentKey = null;
+      },
+      rndApple() {
+        return this.appleRng ? this.appleRng() : Math.random();
+      },
+      rndCrystal() {
+        return this.crystalRng ? this.crystalRng() : Math.random();
+      },
+      load() {
+        try {
+          const d = JSON.parse(localStorage.getItem(this.STORAGE_KEY) || "{}");
+          return {
+            lastDate: d.lastDate || "",
+            streak: Number(d.streak) || 0,
+            best: Number(d.best) || 0,
+            bestDate: d.bestDate || ""
+          };
+        } catch (err) {
+          return { lastDate: "", streak: 0, best: 0, bestDate: "" };
+        }
+      },
+      save(data) {
+        try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data)); } catch (err) { /* ignore */ }
+      },
+      liveStreak(data, info) {
+        const i = info || this.today();
+        if (data.lastDate === i.key || data.lastDate === i.yesterdayKey) return data.streak;
+        return 0;
+      },
+      bestToday(data, info) {
+        const i = info || this.today();
+        return data.bestDate === i.key ? data.best : 0;
+      },
+      recordResult(score, dayKey) {
+        const key = dayKey || this.today().key;
+        const info = this.infoFor(key);
+        const data = this.load();
+        const pts = Math.max(0, Number(score) || 0);
+        if (data.lastDate !== key) {
+          data.streak = data.lastDate === info.yesterdayKey ? data.streak + 1 : 1;
+          data.lastDate = key;
+        }
+        if (data.bestDate !== key) {
+          data.bestDate = key;
+          data.best = 0;
+        }
+        let newBest = false;
+        if (pts > data.best) {
+          data.best = pts;
+          newBest = true;
+        }
+        this.save(data);
+        return { streak: data.streak, best: data.best, newBest };
+      }
     };
 
     class PowerUpManager {
@@ -2977,8 +3105,8 @@
 
       spawnCrystal(occupiedSet) {
         for (let attempt = 0; attempt < 100; attempt++) {
-          const x = Math.floor(Math.random() * (this.gridRadius * 2 - 1)) - (this.gridRadius - 1);
-          const z = Math.floor(Math.random() * (this.gridRadius * 2 - 1)) - (this.gridRadius - 1);
+          const x = Math.floor(DailyChallenge.rndCrystal() * (this.gridRadius * 2 - 1)) - (this.gridRadius - 1);
+          const z = Math.floor(DailyChallenge.rndCrystal() * (this.gridRadius * 2 - 1)) - (this.gridRadius - 1);
           const key = `${x},${z}`;
           if (!occupiedSet.has(key)) {
             this.spawnPos = [x, z];
@@ -3117,10 +3245,14 @@
       }
 
       getBestScore() {
+        if (this.mode === "DAILY") {
+          return DailyChallenge.bestToday(DailyChallenge.load());
+        }
         return Number(this.bestScores[this.mode] || 0);
       }
 
       recordBestScore() {
+        if (this.mode === "DAILY") return;
         if (this.score > this.getBestScore()) {
           this.bestScores[this.mode] = this.score;
           localStorage.setItem("snake_rtx_bests_v1", JSON.stringify(this.bestScores));
@@ -3136,6 +3268,13 @@
 
       applySettings(newSettings) {
         this.settings = { ...this.settings, ...newSettings };
+        if (this.mode === "DAILY") {
+          // Daily Challenge always uses the same fixed rules for every player.
+          this.gridRadius = 13;
+          this.powerUps.setGridRadius(this.gridRadius);
+          if (this.state !== "PLAYING") this.reset();
+          return;
+        }
         this.gridRadius = Number(this.settings.arenaSize) || 13;
         this.powerUps.setGridRadius(this.gridRadius);
         if (this.state !== "PLAYING") {
@@ -3167,7 +3306,8 @@
       }
 
       reset() {
-        this.gridRadius = Number(this.settings.arenaSize) || 13;
+        const isDaily = this.mode === "DAILY";
+        this.gridRadius = isDaily ? 13 : (Number(this.settings.arenaSize) || 13);
         this.powerUps.setGridRadius(this.gridRadius);
 
         const startZ = Math.min(3, this.gridRadius - 4);
@@ -3193,7 +3333,7 @@
         const ch = this.getCurrentChapter();
         this.timeLeft = this.mode === "STORY" && ch.timedSeconds > 0 ? ch.timedSeconds : 60.0;
 
-        const baseSpeed = SPEED_INTERVALS[this.settings.speedPreset] || 0.125;
+        const baseSpeed = SPEED_INTERVALS[isDaily ? "normal" : this.settings.speedPreset] || 0.125;
         if (this.mode === "ZEN") {
           this.stepInterval = Math.max(baseSpeed, 0.15);
         } else if (this.mode === "STORY") {
@@ -3274,7 +3414,7 @@
           }
         }
 
-        const targetApples = Number(this.settings.appleCount) || 3;
+        const targetApples = isDaily ? 3 : (Number(this.settings.appleCount) || 3);
         for (let i = 0; i < targetApples; i++) {
           this.spawnApple();
         }
@@ -3297,9 +3437,9 @@
       spawnApple() {
         const occupied = this.getOccupiedSet();
         for (let attempt = 0; attempt < 120; attempt++) {
-          const x = Math.floor(Math.random() * (this.gridRadius * 2 + 1)) - this.gridRadius;
-          const z = Math.floor(Math.random() * (this.gridRadius * 2 + 1)) - this.gridRadius;
-          const c = this.mode === "ALCHEMY" ? Math.floor(Math.random() * 3) : 0;
+          const x = Math.floor(DailyChallenge.rndApple() * (this.gridRadius * 2 + 1)) - this.gridRadius;
+          const z = Math.floor(DailyChallenge.rndApple() * (this.gridRadius * 2 + 1)) - this.gridRadius;
+          const c = this.mode === "ALCHEMY" ? Math.floor(DailyChallenge.rndApple() * 3) : 0;
           if (!occupied.has(`${x},${z}`)) {
             this.apples.push([x, z, c]);
             return;
@@ -3341,25 +3481,35 @@
         this.state = "GAMEOVER";
         this.triggerShake(0.65);
         this.sfx.gameOver();
+        const dailyResult = this.mode === "DAILY"
+          ? DailyChallenge.recordResult(this.score, DailyChallenge.currentKey)
+          : null;
         this.recordBestScore();
         this.syncHUD();
 
         if (typeof window.showMenuStep === "function") {
           const ch = this.getCurrentChapter();
+          const isDaily = this.mode === "DAILY";
+          const dailyLabel = isDaily ? DailyChallenge.labelFor(DailyChallenge.currentKey || DailyChallenge.today().key) : "";
+          const dailyDesc = dailyResult
+            ? `<strong>Daily Challenge — ${dailyLabel}:</strong> You scored <strong>${this.score}</strong>. Streak: <strong>${dailyResult.streak} day${dailyResult.streak === 1 ? "" : "s"}</strong>. ${dailyResult.newBest ? "New best for today!" : `Best today: <strong>${dailyResult.best}</strong>.`} Come back tomorrow for a new seeded run.`
+            : "";
           window.showMenuStep("STATUS", {
-            kicker: this.mode === "STORY" ? `${ch.tag} — FAILED` : reasonTitle,
+            kicker: this.mode === "STORY" ? `${ch.tag} — FAILED` : (isDaily ? `DAILY CHALLENGE — ${dailyLabel}` : reasonTitle),
             title: this.isTimedMode() && this.timeLeft <= 0 ? "TIME'S UP!" : "GAME OVER",
-            desc: this.mode === "STORY"
-              ? `<strong>${ch.title}:</strong> ${ch.goalText}. Retry this chapter to continue the campaign!`
-              : (this.mode === "BOT"
-                  ? (this.score >= this.botScore
-                      ? `Victory! You defeated the Rival Bot <strong>${this.score}</strong> to <strong>${this.botScore}</strong>!`
-                      : `Rival Bot scored <strong>${this.botScore}</strong> vs your <strong>${this.score}</strong>. Cut off its path next round!`)
-                  : `${GAME_MODES[this.mode].name} run complete.`),
+            desc: isDaily
+              ? dailyDesc
+              : (this.mode === "STORY"
+                  ? `<strong>${ch.title}:</strong> ${ch.goalText}. Retry this chapter to continue the campaign!`
+                  : (this.mode === "BOT"
+                      ? (this.score >= this.botScore
+                          ? `Victory! You defeated the Rival Bot <strong>${this.score}</strong> to <strong>${this.botScore}</strong>!`
+                          : `Rival Bot scored <strong>${this.botScore}</strong> vs your <strong>${this.score}</strong>. Cut off its path next round!`)
+                      : `${GAME_MODES[this.mode].name} run complete.`)),
             showStats: true,
             finalScore: this.score,
             bestScore: this.getBestScore(),
-            primaryLabel: this.mode === "STORY" ? `Retry ${ch.code}` : `Play ${GAME_MODES[this.mode].name} Again`
+            primaryLabel: isDaily ? `Play Today's Daily Again` : (this.mode === "STORY" ? `Retry ${ch.code}` : `Play ${GAME_MODES[this.mode].name} Again`)
           });
         }
       }
@@ -3706,7 +3856,7 @@
             this.twinPrevSegments.push([...this.twinPrevSegments[this.twinPrevSegments.length - 1]]);
           }
 
-          const baseSpeed = SPEED_INTERVALS[this.settings.speedPreset] || 0.125;
+          const baseSpeed = SPEED_INTERVALS[this.mode === "DAILY" ? "normal" : this.settings.speedPreset] || 0.125;
           if (this.mode !== "ZEN") {
             this.stepInterval = Math.max(0.068, baseSpeed - (this.segments.length - 4) * 0.0014);
           }
@@ -4138,34 +4288,35 @@
       "mode.collapse": "Quantum Collapse",
       "mode.laser": "Laser Labyrinth",
       "mode.duel": "2P Couch Duel",
-      "mode.dash": "Hyper-Dash Overdrive"
+      "mode.dash": "Hyper-Dash Overdrive",
+      "mode.daily": "Daily Challenge"
     };
 
     // Built-in native packs for major languages (no network needed)
     const I18N_BUILTIN = {
       es: {
-        "start": "Iniciar", "play": "JUGAR", "playAgain": "Jugar de nuevo", "resume": "Reanudar", "paused": "Pausa", "gameOver": "Fin del juego", "chooseMode": "Elegir modo", "back": "Atrás", "score": "Puntos", "best": "Mejor", "len": "Largo", "mode": "Modo", "time": "Tiempo", "hud.rival": "Bot rival", "hud.player2": "Jugador 2", "hud.settings": "Ajustes", "hud.shaderLab": "Laboratorio", "hud.pause": "Pausa", "hud.audio": "Audio", "settings.title": "Ajustes del juego", "settings.speed": "Velocidad de simulación", "settings.arena": "Tamaño de la arena", "settings.apples": "Manzanas en el tablero", "settings.camera": "Ángulo de cámara", "settings.shake": "Vibración de impacto", "settings.reset": "Restablecer", "settings.language": "Idioma (138+)", "lang.search": "Buscar idioma...", "lang.translating": "Traduciendo...", "lang.liveOffline": "Traducción en línea no disponible. Se muestra inglés.", "gd.levelSelect": "SELECCIÓN DE NIVEL", "gd.play": "JUGAR", "gd.best": "Mejor puntuación", "gd.campaign": "Progreso de campaña", "cutscene.skip": "Saltar", "cutscene.continue": "Continuar", "cutscene.begin": "Empezar capítulo", "cutscene.objective": "OBJETIVO", "story.selectChapter": "Elegir capítulo", "mode.story": "Modo historia", "mode.classic": "RTX clásico", "mode.portal": "Portal", "mode.time": "Contra reloj", "mode.bot": "Contra bot IA", "mode.zen": "Relax", "mode.blackout": "Caústicas oscuras", "mode.splitter": "Divisor de prisma", "mode.alchemy": "Alquimia cromática", "mode.collapse": "Colapso cuántico", "mode.laser": "Laberinto láser", "mode.duel": "Duelo 2 jugadores", "mode.dash": "Superimpulso"
+        "start": "Iniciar", "play": "JUGAR", "playAgain": "Jugar de nuevo", "resume": "Reanudar", "paused": "Pausa", "gameOver": "Fin del juego", "chooseMode": "Elegir modo", "back": "Atrás", "score": "Puntos", "best": "Mejor", "len": "Largo", "mode": "Modo", "time": "Tiempo", "hud.rival": "Bot rival", "hud.player2": "Jugador 2", "hud.settings": "Ajustes", "hud.shaderLab": "Laboratorio", "hud.pause": "Pausa", "hud.audio": "Audio", "settings.title": "Ajustes del juego", "settings.speed": "Velocidad de simulación", "settings.arena": "Tamaño de la arena", "settings.apples": "Manzanas en el tablero", "settings.camera": "Ángulo de cámara", "settings.shake": "Vibración de impacto", "settings.reset": "Restablecer", "settings.language": "Idioma (138+)", "lang.search": "Buscar idioma...", "lang.translating": "Traduciendo...", "lang.liveOffline": "Traducción en línea no disponible. Se muestra inglés.", "gd.levelSelect": "SELECCIÓN DE NIVEL", "gd.play": "JUGAR", "gd.best": "Mejor puntuación", "gd.campaign": "Progreso de campaña", "cutscene.skip": "Saltar", "cutscene.continue": "Continuar", "cutscene.begin": "Empezar capítulo", "cutscene.objective": "OBJETIVO", "story.selectChapter": "Elegir capítulo", "mode.story": "Modo historia", "mode.classic": "RTX clásico", "mode.portal": "Portal", "mode.time": "Contra reloj", "mode.bot": "Contra bot IA", "mode.zen": "Relax", "mode.blackout": "Caústicas oscuras", "mode.splitter": "Divisor de prisma", "mode.alchemy": "Alquimia cromática", "mode.collapse": "Colapso cuántico", "mode.laser": "Laberinto láser", "mode.duel": "Duelo 2 jugadores", "mode.dash": "Superimpulso", "mode.daily": "Desafío diario"
       },
       fr: {
-        "start": "Démarrer", "play": "JOUER", "playAgain": "Rejouer", "resume": "Reprendre", "paused": "Pause", "gameOver": "Partie terminée", "chooseMode": "Choisir le mode", "back": "Retour", "score": "Score", "best": "Record", "len": "Longueur", "mode": "Mode", "time": "Temps", "hud.rival": "Bot rival", "hud.player2": "Joueur 2", "hud.settings": "Réglages", "hud.shaderLab": "Labo shader", "hud.pause": "Pause", "hud.audio": "Audio", "settings.title": "Réglages du jeu", "settings.speed": "Vitesse de simulation", "settings.arena": "Taille de l'arène", "settings.apples": "Pommes sur le plateau", "settings.camera": "Angle de caméra", "settings.shake": "Secousse d'impact", "settings.reset": "Réinitialiser", "settings.language": "Langue (138+)", "lang.search": "Rechercher une langue...", "lang.translating": "Traduction...", "lang.liveOffline": "Traduction en ligne indisponible. Anglais affiché.", "gd.levelSelect": "SÉLECTION DU NIVEAU", "gd.play": "JOUER", "gd.best": "Meilleur score", "gd.campaign": "Progression", "cutscene.skip": "Passer", "cutscene.continue": "Continuer", "cutscene.begin": "Commencer le chapitre", "cutscene.objective": "OBJECTIF", "story.selectChapter": "Choisir un chapitre", "mode.story": "Mode histoire", "mode.classic": "RTX classique", "mode.portal": "Portail", "mode.time": "Contre la montre", "mode.bot": "Contre bot IA", "mode.zen": "Détente", "mode.blackout": "Caustiques sombres", "mode.splitter": "Diviseur de prisme", "mode.alchemy": "Alchimie chromatique", "mode.collapse": "Effondrement quantique", "mode.laser": "Labyrinthe laser", "mode.duel": "Duel 2 joueurs", "mode.dash": "Turbopropulsion"
+        "start": "Démarrer", "play": "JOUER", "playAgain": "Rejouer", "resume": "Reprendre", "paused": "Pause", "gameOver": "Partie terminée", "chooseMode": "Choisir le mode", "back": "Retour", "score": "Score", "best": "Record", "len": "Longueur", "mode": "Mode", "time": "Temps", "hud.rival": "Bot rival", "hud.player2": "Joueur 2", "hud.settings": "Réglages", "hud.shaderLab": "Labo shader", "hud.pause": "Pause", "hud.audio": "Audio", "settings.title": "Réglages du jeu", "settings.speed": "Vitesse de simulation", "settings.arena": "Taille de l'arène", "settings.apples": "Pommes sur le plateau", "settings.camera": "Angle de caméra", "settings.shake": "Secousse d'impact", "settings.reset": "Réinitialiser", "settings.language": "Langue (138+)", "lang.search": "Rechercher une langue...", "lang.translating": "Traduction...", "lang.liveOffline": "Traduction en ligne indisponible. Anglais affiché.", "gd.levelSelect": "SÉLECTION DU NIVEAU", "gd.play": "JOUER", "gd.best": "Meilleur score", "gd.campaign": "Progression", "cutscene.skip": "Passer", "cutscene.continue": "Continuer", "cutscene.begin": "Commencer le chapitre", "cutscene.objective": "OBJECTIF", "story.selectChapter": "Choisir un chapitre", "mode.story": "Mode histoire", "mode.classic": "RTX classique", "mode.portal": "Portail", "mode.time": "Contre la montre", "mode.bot": "Contre bot IA", "mode.zen": "Détente", "mode.blackout": "Caustiques sombres", "mode.splitter": "Diviseur de prisme", "mode.alchemy": "Alchimie chromatique", "mode.collapse": "Effondrement quantique", "mode.laser": "Labyrinthe laser", "mode.duel": "Duel 2 joueurs", "mode.dash": "Turbopropulsion", "mode.daily": "Défi quotidien"
       },
       de: {
-        "start": "Starten", "play": "SPIELEN", "playAgain": "Nochmal spielen", "resume": "Fortsetzen", "paused": "Pausiert", "gameOver": "Spiel vorbei", "chooseMode": "Modus wählen", "back": "Zurück", "score": "Punkte", "best": "Beste", "len": "Länge", "mode": "Modus", "time": "Zeit", "hud.rival": "Rivale-Bot", "hud.player2": "Spieler 2", "hud.settings": "Einstellungen", "hud.shaderLab": "Shader-Labor", "hud.pause": "Pause", "hud.audio": "Audio", "settings.title": "Spieleinstellungen", "settings.speed": "Simulationstempo", "settings.arena": "Arena-Größe", "settings.apples": "Äpfel auf dem Feld", "settings.camera": "Kamerawinkel", "settings.shake": "Erschütterung", "settings.reset": "Zurücksetzen", "settings.language": "Sprache (138+)", "lang.search": "Sprache suchen...", "lang.translating": "Übersetze...", "lang.liveOffline": "Live-Übersetzung nicht verfügbar. Englisch wird angezeigt.", "gd.levelSelect": "LEVELAUSWAHL", "gd.play": "SPIELEN", "gd.best": "Bestpunktzahl", "gd.campaign": "Kampagnenfortschritt", "cutscene.skip": "Überspringen", "cutscene.continue": "Weiter", "cutscene.begin": "Kapitel beginnen", "cutscene.objective": "ZIEL", "story.selectChapter": "Kapitel wählen", "mode.story": "Story-Modus", "mode.classic": "Klassisch RTX", "mode.portal": "Portal", "mode.time": "Zeitangriff", "mode.bot": "Gegen KI-Bot", "mode.zen": "Entspannung", "mode.blackout": "Dunkle Kaustik", "mode.splitter": "Prismateiler", "mode.alchemy": "Chromatische Alchemie", "mode.collapse": "Quantenkollaps", "mode.laser": "Laserlabyrinth", "mode.duel": "2P-Duell", "mode.dash": "Hyper-Dash"
+        "start": "Starten", "play": "SPIELEN", "playAgain": "Nochmal spielen", "resume": "Fortsetzen", "paused": "Pausiert", "gameOver": "Spiel vorbei", "chooseMode": "Modus wählen", "back": "Zurück", "score": "Punkte", "best": "Beste", "len": "Länge", "mode": "Modus", "time": "Zeit", "hud.rival": "Rivale-Bot", "hud.player2": "Spieler 2", "hud.settings": "Einstellungen", "hud.shaderLab": "Shader-Labor", "hud.pause": "Pause", "hud.audio": "Audio", "settings.title": "Spieleinstellungen", "settings.speed": "Simulationstempo", "settings.arena": "Arena-Größe", "settings.apples": "Äpfel auf dem Feld", "settings.camera": "Kamerawinkel", "settings.shake": "Erschütterung", "settings.reset": "Zurücksetzen", "settings.language": "Sprache (138+)", "lang.search": "Sprache suchen...", "lang.translating": "Übersetze...", "lang.liveOffline": "Live-Übersetzung nicht verfügbar. Englisch wird angezeigt.", "gd.levelSelect": "LEVELAUSWAHL", "gd.play": "SPIELEN", "gd.best": "Bestpunktzahl", "gd.campaign": "Kampagnenfortschritt", "cutscene.skip": "Überspringen", "cutscene.continue": "Weiter", "cutscene.begin": "Kapitel beginnen", "cutscene.objective": "ZIEL", "story.selectChapter": "Kapitel wählen", "mode.story": "Story-Modus", "mode.classic": "Klassisch RTX", "mode.portal": "Portal", "mode.time": "Zeitangriff", "mode.bot": "Gegen KI-Bot", "mode.zen": "Entspannung", "mode.blackout": "Dunkle Kaustik", "mode.splitter": "Prismateiler", "mode.alchemy": "Chromatische Alchemie", "mode.collapse": "Quantenkollaps", "mode.laser": "Laserlabyrinth", "mode.duel": "2P-Duell", "mode.dash": "Hyper-Dash", "mode.daily": "Tagesherausforderung"
       },
       pt: {
-        "start": "Iniciar", "play": "JOGAR", "playAgain": "Jogar novamente", "resume": "Continuar", "paused": "Pausado", "gameOver": "Fim de jogo", "chooseMode": "Escolher modo", "back": "Voltar", "score": "Pontos", "best": "Recorde", "len": "Tamanho", "mode": "Modo", "time": "Tempo", "hud.rival": "Bot rival", "hud.player2": "Jogador 2", "hud.settings": "Ajustes", "hud.shaderLab": "Laboratório", "hud.pause": "Pausa", "hud.audio": "Áudio", "settings.title": "Ajustes do jogo", "settings.speed": "Velocidade de simulação", "settings.arena": "Tamanho da arena", "settings.apples": "Maçãs no tabuleiro", "settings.camera": "Ângulo da câmera", "settings.shake": "Tremor de impacto", "settings.reset": "Redefinir", "settings.language": "Idioma (138+)", "lang.search": "Pesquisar idioma...", "lang.translating": "Traduzindo...", "lang.liveOffline": "Tradução online indisponível. Mostrando inglês.", "gd.levelSelect": "SELEÇÃO DE NÍVEL", "gd.play": "JOGAR", "gd.best": "Melhor pontuação", "gd.campaign": "Progresso da campanha", "cutscene.skip": "Pular", "cutscene.continue": "Continuar", "cutscene.begin": "Iniciar capítulo", "cutscene.objective": "OBJETIVO", "story.selectChapter": "Escolher capítulo", "mode.story": "Modo história", "mode.classic": "RTX clássico", "mode.portal": "Portal", "mode.time": "Contra o tempo", "mode.bot": "Contra bot IA", "mode.zen": "Relax", "mode.blackout": "Cáusticas escuras", "mode.splitter": "Divisor de prisma", "mode.alchemy": "Alquimia cromática", "mode.collapse": "Colapso quântico", "mode.laser": "Labirinto laser", "mode.duel": "Duelo 2 jogadores", "mode.dash": "Hiper-impulso"
+        "start": "Iniciar", "play": "JOGAR", "playAgain": "Jogar novamente", "resume": "Continuar", "paused": "Pausado", "gameOver": "Fim de jogo", "chooseMode": "Escolher modo", "back": "Voltar", "score": "Pontos", "best": "Recorde", "len": "Tamanho", "mode": "Modo", "time": "Tempo", "hud.rival": "Bot rival", "hud.player2": "Jogador 2", "hud.settings": "Ajustes", "hud.shaderLab": "Laboratório", "hud.pause": "Pausa", "hud.audio": "Áudio", "settings.title": "Ajustes do jogo", "settings.speed": "Velocidade de simulação", "settings.arena": "Tamanho da arena", "settings.apples": "Maçãs no tabuleiro", "settings.camera": "Ângulo da câmera", "settings.shake": "Tremor de impacto", "settings.reset": "Redefinir", "settings.language": "Idioma (138+)", "lang.search": "Pesquisar idioma...", "lang.translating": "Traduzindo...", "lang.liveOffline": "Tradução online indisponível. Mostrando inglês.", "gd.levelSelect": "SELEÇÃO DE NÍVEL", "gd.play": "JOGAR", "gd.best": "Melhor pontuação", "gd.campaign": "Progresso da campanha", "cutscene.skip": "Pular", "cutscene.continue": "Continuar", "cutscene.begin": "Iniciar capítulo", "cutscene.objective": "OBJETIVO", "story.selectChapter": "Escolher capítulo", "mode.story": "Modo história", "mode.classic": "RTX clássico", "mode.portal": "Portal", "mode.time": "Contra o tempo", "mode.bot": "Contra bot IA", "mode.zen": "Relax", "mode.blackout": "Cáusticas escuras", "mode.splitter": "Divisor de prisma", "mode.alchemy": "Alquimia cromática", "mode.collapse": "Colapso quântico", "mode.laser": "Labirinto laser", "mode.duel": "Duelo 2 jogadores", "mode.dash": "Hiper-impulso", "mode.daily": "Desafio diário"
       },
       ru: {
-        "start": "Начать", "play": "ИГРАТЬ", "playAgain": "Играть снова", "resume": "Продолжить", "paused": "Пауза", "gameOver": "Игра окончена", "chooseMode": "Выбрать режим", "back": "Назад", "score": "Счёт", "best": "Лучший", "len": "Длина", "mode": "Режим", "time": "Время", "hud.rival": "Бот-соперник", "hud.player2": "Игрок 2", "hud.settings": "Настройки", "hud.shaderLab": "Лаборатория", "hud.pause": "Пауза", "hud.audio": "Звук", "settings.title": "Настройки игры", "settings.speed": "Скорость симуляции", "settings.arena": "Размер арены", "settings.apples": "Яблок на поле", "settings.camera": "Угол камеры", "settings.shake": "Тряска от удара", "settings.reset": "Сбросить", "settings.language": "Язык (138+)", "lang.search": "Поиск языка...", "lang.translating": "Перевод...", "lang.liveOffline": "Онлайн-перевод недоступен. Показан английский.", "gd.levelSelect": "ВЫБОР УРОВНЯ", "gd.play": "ИГРАТЬ", "gd.best": "Лучший счёт", "gd.campaign": "Прогресс кампании", "cutscene.skip": "Пропустить", "cutscene.continue": "Далее", "cutscene.begin": "Начать главу", "cutscene.objective": "ЦЕЛЬ", "story.selectChapter": "Выбрать главу", "mode.story": "Сюжет", "mode.classic": "Классика RTX", "mode.portal": "Портал", "mode.time": "На время", "mode.bot": "Против бота", "mode.zen": "Релакс", "mode.blackout": "Тёмные каустики", "mode.splitter": "Разделитель призмы", "mode.alchemy": "Хром-алхимия", "mode.collapse": "Квантовый сжим", "mode.laser": "Лазерный лабиринт", "mode.duel": "Дуэль 2 игроков", "mode.dash": "Гипер-рывок"
+        "start": "Начать", "play": "ИГРАТЬ", "playAgain": "Играть снова", "resume": "Продолжить", "paused": "Пауза", "gameOver": "Игра окончена", "chooseMode": "Выбрать режим", "back": "Назад", "score": "Счёт", "best": "Лучший", "len": "Длина", "mode": "Режим", "time": "Время", "hud.rival": "Бот-соперник", "hud.player2": "Игрок 2", "hud.settings": "Настройки", "hud.shaderLab": "Лаборатория", "hud.pause": "Пауза", "hud.audio": "Звук", "settings.title": "Настройки игры", "settings.speed": "Скорость симуляции", "settings.arena": "Размер арены", "settings.apples": "Яблок на поле", "settings.camera": "Угол камеры", "settings.shake": "Тряска от удара", "settings.reset": "Сбросить", "settings.language": "Язык (138+)", "lang.search": "Поиск языка...", "lang.translating": "Перевод...", "lang.liveOffline": "Онлайн-перевод недоступен. Показан английский.", "gd.levelSelect": "ВЫБОР УРОВНЯ", "gd.play": "ИГРАТЬ", "gd.best": "Лучший счёт", "gd.campaign": "Прогресс кампании", "cutscene.skip": "Пропустить", "cutscene.continue": "Далее", "cutscene.begin": "Начать главу", "cutscene.objective": "ЦЕЛЬ", "story.selectChapter": "Выбрать главу", "mode.story": "Сюжет", "mode.classic": "Классика RTX", "mode.portal": "Портал", "mode.time": "На время", "mode.bot": "Против бота", "mode.zen": "Релакс", "mode.blackout": "Тёмные каустики", "mode.splitter": "Разделитель призмы", "mode.alchemy": "Хром-алхимия", "mode.collapse": "Квантовый сжим", "mode.laser": "Лазерный лабиринт", "mode.duel": "Дуэль 2 игроков", "mode.dash": "Гипер-рывок", "mode.daily": "Ежедневный вызов"
       },
       "zh-CN": {
-        "start": "开始", "play": "开始游戏", "playAgain": "再玩一次", "resume": "继续", "paused": "已暂停", "gameOver": "游戏结束", "chooseMode": "选择模式", "back": "返回", "score": "分数", "best": "最高", "len": "长度", "mode": "模式", "time": "时间", "hud.rival": "对手机器人", "hud.player2": "玩家 2", "hud.settings": "设置", "hud.shaderLab": "着色器实验室", "hud.pause": "暂停", "hud.audio": "声音", "settings.title": "游戏设置", "settings.speed": "模拟速度", "settings.arena": "竞技场大小", "settings.apples": "场上苹果数", "settings.camera": "镜头角度", "settings.shake": "撞击震动", "settings.reset": "恢复默认", "settings.language": "语言 (138+)", "lang.search": "搜索语言...", "lang.translating": "翻译中...", "lang.liveOffline": "在线翻译不可用。无内置语言包时显示英文。", "gd.levelSelect": "关卡选择", "gd.play": "开始", "gd.best": "最高分", "gd.campaign": "战役进度", "cutscene.skip": "跳过", "cutscene.continue": "继续", "cutscene.begin": "开始章节", "cutscene.objective": "目标", "story.selectChapter": "选择章节", "mode.story": "剧情模式", "mode.classic": "经典 RTX", "mode.portal": "传送边界", "mode.time": "限时挑战", "mode.bot": "对战 AI", "mode.zen": "禅意模式", "mode.blackout": "暗夜焦散", "mode.splitter": "棱镜双蛇", "mode.alchemy": "色彩炼金", "mode.collapse": "量子坍缩", "mode.laser": "激光迷宫", "mode.duel": "双人对决", "mode.dash": "极速冲刺"
+        "start": "开始", "play": "开始游戏", "playAgain": "再玩一次", "resume": "继续", "paused": "已暂停", "gameOver": "游戏结束", "chooseMode": "选择模式", "back": "返回", "score": "分数", "best": "最高", "len": "长度", "mode": "模式", "time": "时间", "hud.rival": "对手机器人", "hud.player2": "玩家 2", "hud.settings": "设置", "hud.shaderLab": "着色器实验室", "hud.pause": "暂停", "hud.audio": "声音", "settings.title": "游戏设置", "settings.speed": "模拟速度", "settings.arena": "竞技场大小", "settings.apples": "场上苹果数", "settings.camera": "镜头角度", "settings.shake": "撞击震动", "settings.reset": "恢复默认", "settings.language": "语言 (138+)", "lang.search": "搜索语言...", "lang.translating": "翻译中...", "lang.liveOffline": "在线翻译不可用。无内置语言包时显示英文。", "gd.levelSelect": "关卡选择", "gd.play": "开始", "gd.best": "最高分", "gd.campaign": "战役进度", "cutscene.skip": "跳过", "cutscene.continue": "继续", "cutscene.begin": "开始章节", "cutscene.objective": "目标", "story.selectChapter": "选择章节", "mode.story": "剧情模式", "mode.classic": "经典 RTX", "mode.portal": "传送边界", "mode.time": "限时挑战", "mode.bot": "对战 AI", "mode.zen": "禅意模式", "mode.blackout": "暗夜焦散", "mode.splitter": "棱镜双蛇", "mode.alchemy": "色彩炼金", "mode.collapse": "量子坍缩", "mode.laser": "激光迷宫", "mode.duel": "双人对决", "mode.dash": "极速冲刺", "mode.daily": "每日挑战"
       },
       ja: {
-        "start": "スタート", "play": "プレイ", "playAgain": "もう一度", "resume": "再開", "paused": "一時停止", "gameOver": "ゲームオーバー", "chooseMode": "モード選択", "back": "戻る", "score": "スコア", "best": "ベスト", "len": "長さ", "mode": "モード", "time": "時間", "hud.rival": "ライバル Bot", "hud.player2": "プレイヤー 2", "hud.settings": "設定", "hud.shaderLab": "シェーダーラボ", "hud.pause": "一時停止", "hud.audio": "音声", "settings.title": "ゲーム設定", "settings.speed": "シミュレーション速度", "settings.arena": "アリーナサイズ", "settings.apples": "フィールドのリンゴ", "settings.camera": "カメラ角度", "settings.shake": "衝撃揺れ", "settings.reset": "初期化", "settings.language": "言語 (138+)", "lang.search": "言語を検索...", "lang.translating": "翻訳中...", "lang.liveOffline": "オンライン翻訳は使えません。英語で表示します。", "gd.levelSelect": "レベルセレクト", "gd.play": "プレイ", "gd.best": "ベストスコア", "gd.campaign": "キャンペーン進行", "cutscene.skip": "スキップ", "cutscene.continue": "次へ", "cutscene.begin": "チャプター開始", "cutscene.objective": "目標", "story.selectChapter": "チャプター選択", "mode.story": "ストーリーモード", "mode.classic": "クラシック RTX", "mode.portal": "ポータル", "mode.time": "タイムアタック", "mode.bot": "AI 対戦", "mode.zen": "癒やしモード", "mode.blackout": "暗黒コースティクス", "mode.splitter": "プリズム・ツイン", "mode.alchemy": "色彩錬金", "mode.collapse": "量子崩壊", "mode.laser": "レーザー迷宮", "mode.duel": "2P 対戦", "mode.dash": "ハイパーダッシュ"
+        "start": "スタート", "play": "プレイ", "playAgain": "もう一度", "resume": "再開", "paused": "一時停止", "gameOver": "ゲームオーバー", "chooseMode": "モード選択", "back": "戻る", "score": "スコア", "best": "ベスト", "len": "長さ", "mode": "モード", "time": "時間", "hud.rival": "ライバル Bot", "hud.player2": "プレイヤー 2", "hud.settings": "設定", "hud.shaderLab": "シェーダーラボ", "hud.pause": "一時停止", "hud.audio": "音声", "settings.title": "ゲーム設定", "settings.speed": "シミュレーション速度", "settings.arena": "アリーナサイズ", "settings.apples": "フィールドのリンゴ", "settings.camera": "カメラ角度", "settings.shake": "衝撃揺れ", "settings.reset": "初期化", "settings.language": "言語 (138+)", "lang.search": "言語を検索...", "lang.translating": "翻訳中...", "lang.liveOffline": "オンライン翻訳は使えません。英語で表示します。", "gd.levelSelect": "レベルセレクト", "gd.play": "プレイ", "gd.best": "ベストスコア", "gd.campaign": "キャンペーン進行", "cutscene.skip": "スキップ", "cutscene.continue": "次へ", "cutscene.begin": "チャプター開始", "cutscene.objective": "目標", "story.selectChapter": "チャプター選択", "mode.story": "ストーリーモード", "mode.classic": "クラシック RTX", "mode.portal": "ポータル", "mode.time": "タイムアタック", "mode.bot": "AI 対戦", "mode.zen": "癒やしモード", "mode.blackout": "暗黒コースティクス", "mode.splitter": "プリズム・ツイン", "mode.alchemy": "色彩錬金", "mode.collapse": "量子崩壊", "mode.laser": "レーザー迷宮", "mode.duel": "2P 対戦", "mode.dash": "ハイパーダッシュ", "mode.daily": "デイリーチャレンジ"
       },
       ar: {
-        "start": "ابدأ", "play": "العب", "playAgain": "العب مجدداً", "resume": "استئناف", "paused": "إيقاف مؤقت", "gameOver": "انتهت اللعبة", "chooseMode": "اختر الوضع", "back": "رجوع", "score": "النقاط", "best": "الأفضل", "len": "الطول", "mode": "الوضع", "time": "الوقت", "hud.rival": "الخصم الآلي", "hud.player2": "اللاعب 2", "hud.settings": "الإعدادات", "hud.shaderLab": "مختبر التظليل", "hud.pause": "إيقاف", "hud.audio": "الصوت", "settings.title": "إعدادات اللعبة", "settings.speed": "سرعة المحاكاة", "settings.arena": "حجم الساحة", "settings.apples": "عدد التفاحات", "settings.camera": "زاوية الكاميرا", "settings.shake": "اهتزاز الارتطام", "settings.reset": "إعادة الضبط", "settings.language": "اللغة (138+)", "lang.search": "ابحث عن لغة...", "lang.translating": "جاري الترجمة...", "lang.liveOffline": "الترجمة المباشرة غير متاحة. تظهر الإنجليزية.", "gd.levelSelect": "اختيار المرحلة", "gd.play": "العب", "gd.best": "أفضل نتيجة", "gd.campaign": "تقدم الحملة", "cutscene.skip": "تخطي", "cutscene.continue": "متابعة", "cutscene.begin": "ابدأ الفصل", "cutscene.objective": "الهدف", "story.selectChapter": "اختر الفصل", "mode.story": "وضع القصة", "mode.classic": "RTX الكلاسيكي", "mode.portal": "البوابات", "mode.time": "ضد الوقت", "mode.bot": "ضد الروبوت", "mode.zen": "استرخاء", "mode.blackout": "الظلام", "mode.splitter": "ثعبانان متطابقان", "mode.alchemy": "خيمياء الألوان", "mode.collapse": "الانهيار الكمي", "mode.laser": "متاهة الليزر", "mode.duel": "مبارزة لاعبين", "mode.dash": "الاندفاع الخارق"
+        "start": "ابدأ", "play": "العب", "playAgain": "العب مجدداً", "resume": "استئناف", "paused": "إيقاف مؤقت", "gameOver": "انتهت اللعبة", "chooseMode": "اختر الوضع", "back": "رجوع", "score": "النقاط", "best": "الأفضل", "len": "الطول", "mode": "الوضع", "time": "الوقت", "hud.rival": "الخصم الآلي", "hud.player2": "اللاعب 2", "hud.settings": "الإعدادات", "hud.shaderLab": "مختبر التظليل", "hud.pause": "إيقاف", "hud.audio": "الصوت", "settings.title": "إعدادات اللعبة", "settings.speed": "سرعة المحاكاة", "settings.arena": "حجم الساحة", "settings.apples": "عدد التفاحات", "settings.camera": "زاوية الكاميرا", "settings.shake": "اهتزاز الارتطام", "settings.reset": "إعادة الضبط", "settings.language": "اللغة (138+)", "lang.search": "ابحث عن لغة...", "lang.translating": "جاري الترجمة...", "lang.liveOffline": "الترجمة المباشرة غير متاحة. تظهر الإنجليزية.", "gd.levelSelect": "اختيار المرحلة", "gd.play": "العب", "gd.best": "أفضل نتيجة", "gd.campaign": "تقدم الحملة", "cutscene.skip": "تخطي", "cutscene.continue": "متابعة", "cutscene.begin": "ابدأ الفصل", "cutscene.objective": "الهدف", "story.selectChapter": "اختر الفصل", "mode.story": "وضع القصة", "mode.classic": "RTX الكلاسيكي", "mode.portal": "البوابات", "mode.time": "ضد الوقت", "mode.bot": "ضد الروبوت", "mode.zen": "استرخاء", "mode.blackout": "الظلام", "mode.splitter": "ثعبانان متطابقان", "mode.alchemy": "خيمياء الألوان", "mode.collapse": "الانهيار الكمي", "mode.laser": "متاهة الليزر", "mode.duel": "مبارزة لاعبين", "mode.dash": "الاندفاع الخارق", "mode.daily": "التحدي اليومي"
       }
     };
 
@@ -4556,6 +4707,13 @@
           const pct = Math.round((Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0) / (STORY_CHAPTERS.length - 1)) * 100);
           return { pct, label: `${tr("gd.campaign", "Campaign Progress")}: ${pct}%` };
         }
+        if (modeId === "DAILY") {
+          const data = DailyChallenge.load();
+          const info = DailyChallenge.today();
+          const streak = DailyChallenge.liveStreak(data, info);
+          const todayBest = DailyChallenge.bestToday(data, info);
+          return { pct: Math.min(100, todayBest), label: `Streak: ${streak} day${streak === 1 ? "" : "s"} · Today's best: ${todayBest}` };
+        }
         const best = Number(game.bestScores[modeId] || 0);
         return { pct: Math.min(100, best), label: `${tr("gd.best", "Best Score")}: ${best}` };
       }
@@ -4729,6 +4887,7 @@
       });
 
       function startStoryChapter(chapterIdx) {
+        DailyChallenge.clear();
         game.storyChapterIdx = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, chapterIdx));
         game.mode = "STORY";
         game.settings.mode = "STORY";
@@ -5046,9 +5205,12 @@
           startStoryChapter(game.storyChapterIdx || 0);
           return;
         }
+        const isDaily = modeId === "DAILY";
+        if (!isDaily) DailyChallenge.clear();
         game.setMode(modeId);
         persistSettings();
         highlightModeBar(modeId);
+        if (isDaily) DailyChallenge.beginRun();
         game.reset();
         game.state = "PLAYING";
         document.getElementById("btnDash").style.display = modeId === "DASH" ? "inline-flex" : "none";
@@ -5256,6 +5418,7 @@
         resetAutoQuality();
         sliderPitch.value = String(state.cameraPitchDeg);
         pitchVal.textContent = `${state.cameraPitchDeg}°`;
+        DailyChallenge.clear();
         game.applySettings({ ...defaultSettings });
         game.setMode(defaultSettings.mode);
         highlightModeBar(defaultSettings.mode);
