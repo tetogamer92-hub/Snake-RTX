@@ -748,6 +748,31 @@
       color: var(--text-primary);
     }
 
+    .score-card-box {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .score-card-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 5 / 3;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      background: #0a1830;
+    }
+
+    .score-card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
     .btn-primary {
       position: relative;
       overflow: hidden;
@@ -1238,6 +1263,13 @@
         </div>
         <button id="btnPlay" class="btn-primary" style="width: 100%; border-radius: 999px;">Play Again</button>
         <button id="btnSwitchMode" class="secondary-pill-btn">Choose Mode</button>
+        <div id="scoreCardBox" class="score-card-box" aria-label="Score card">
+          <img id="scoreCardImg" class="score-card-img" alt="Snake RTX score card" />
+          <div class="score-card-actions">
+            <button id="btnShareCard" class="btn active-cyan">Share Score Card</button>
+            <button id="btnDownloadCard" class="btn">Download Image</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -4757,6 +4789,207 @@
         });
       }
 
+      // ===== Shareable Score Card (drawn on a canvas, no server) =====
+      const scoreCard = { blob: null, file: null, url: null, dataUrl: "", filename: "snake-rtx-score.png" };
+
+      function drawScoreCard(card) {
+        const W = 1200;
+        const H = 720;
+        const cv = document.createElement("canvas");
+        cv.width = W;
+        cv.height = H;
+        const ctx = cv.getContext("2d");
+        const FONT = "Inter, 'Segoe UI', Arial, sans-serif";
+        const rr = (x, y, w, h, r) => {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        };
+        const glow = (x, y, r, c) => {
+          const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, c);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        };
+
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#061226");
+        bg.addColorStop(0.55, "#121040");
+        bg.addColorStop(1, "#2a0f4a");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        glow(120, 690, 460, "rgba(34, 211, 238, 0.42)");
+        glow(1090, 60, 440, "rgba(168, 85, 247, 0.42)");
+        glow(650, 380, 380, "rgba(255, 255, 255, 0.06)");
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+        ctx.lineWidth = 4;
+        rr(26, 26, W - 52, H - 52, 44);
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = `900 46px ${FONT}`;
+        ctx.fillText("SNAKE RTX", 72, 108);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.font = `600 24px ${FONT}`;
+        ctx.fillText("tetogamer92-hub.github.io/Snake-RTX", W - 72, 104);
+
+        ctx.textAlign = "left";
+        ctx.font = `800 34px ${FONT}`;
+        const modeText = String(card.modeName || "Snake RTX");
+        const pillW = Math.min(W - 72 - 380, ctx.measureText(modeText).width + 56);
+        ctx.fillStyle = "rgba(34, 211, 238, 0.18)";
+        rr(72, 150, pillW, 64, 32);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.65)";
+        ctx.lineWidth = 2;
+        rr(72, 150, pillW, 64, 32);
+        ctx.stroke();
+        ctx.fillStyle = "#7df9ff";
+        ctx.fillText(modeText, 100, 194, pillW - 52);
+
+        ctx.textAlign = "right";
+        ctx.font = `900 30px ${FONT}`;
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText(String(card.result || "GAME OVER"), W - 72, 194);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `800 30px ${FONT}`;
+        ctx.fillText("SCORE", 72, 322);
+        const scoreText = String(card.score ?? 0);
+        let scoreSize = 200;
+        while (scoreSize > 60) {
+          ctx.font = `900 ${scoreSize}px ${FONT}`;
+          if (ctx.measureText(scoreText).width <= 700) break;
+          scoreSize -= 10;
+        }
+        const scoreGrad = ctx.createLinearGradient(72, 360, 72, 540);
+        scoreGrad.addColorStop(0, "#ffffff");
+        scoreGrad.addColorStop(1, "#67e8f9");
+        ctx.fillStyle = scoreGrad;
+        ctx.fillText(scoreText, 72, 520, 720);
+
+        const bx = 836, by = 268, bw = 292, bh = 252;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        rr(bx, by, bw, bh, 32);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.lineWidth = 2;
+        rr(bx, by, bw, bh, 32);
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `800 28px ${FONT}`;
+        ctx.fillText("BEST", bx + bw / 2, by + 64);
+        const bestText = String(card.best ?? 0);
+        let bestSize = 96;
+        while (bestSize > 36) {
+          ctx.font = `900 ${bestSize}px ${FONT}`;
+          if (ctx.measureText(bestText).width <= bw - 56) break;
+          bestSize -= 8;
+        }
+        ctx.fillStyle = "#fde68a";
+        ctx.fillText(bestText, bx + bw / 2, by + 180, bw - 40);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.font = `600 26px ${FONT}`;
+        ctx.fillText(card.dateLine || "", 72, H - 66);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+        ctx.font = `600 24px ${FONT}`;
+        ctx.fillText("WebGL2 Glass Refraction Engine", W - 72, H - 66);
+        return cv;
+      }
+
+      function prepareScoreCard(data) {
+        const box = document.getElementById("scoreCardBox");
+        const img = document.getElementById("scoreCardImg");
+        const shareBtn = document.getElementById("btnShareCard");
+        if (!box || !img || !shareBtn) return;
+        let canShareFiles = false;
+        try {
+          canShareFiles = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] }));
+        } catch (err) { canShareFiles = false; }
+        shareBtn.style.display = canShareFiles ? "" : "none";
+        if (!data) {
+          box.style.display = "none";
+          return;
+        }
+        box.style.display = "flex";
+        const cv = drawScoreCard(data);
+        const safeMode = String(data.mode || "score").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        scoreCard.blob = null;
+        scoreCard.file = null;
+        scoreCard.url = null;
+        scoreCard.dataUrl = "";
+        scoreCard.filename = `snake-rtx-${safeMode}-${data.score ?? 0}.png`;
+        scoreCard.score = data.score ?? 0;
+        scoreCard.best = data.best ?? 0;
+        scoreCard.modeName = data.modeName || "Snake RTX";
+        try { scoreCard.dataUrl = cv.toDataURL("image/png"); } catch (err) { scoreCard.dataUrl = ""; }
+        if (scoreCard.dataUrl) img.src = scoreCard.dataUrl;
+        if (cv.toBlob) {
+          cv.toBlob((blob) => {
+            if (!blob) return;
+            scoreCard.blob = blob;
+            try {
+              scoreCard.file = new File([blob], scoreCard.filename, { type: "image/png" });
+              scoreCard.url = URL.createObjectURL(blob);
+            } catch (err) { /* keep data URL fallback */ }
+          }, "image/png");
+        }
+      }
+
+      function downloadScoreCard() {
+        const href = scoreCard.url || scoreCard.dataUrl;
+        if (!href) return;
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = scoreCard.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      async function shareScoreCard() {
+        if (!scoreCard.file || !navigator.share) {
+          downloadScoreCard();
+          return;
+        }
+        const shareData = {
+          files: [scoreCard.file],
+          title: "Snake RTX Score",
+          text: `I scored ${scoreCard.score} in ${scoreCard.modeName} on Snake RTX! Best: ${scoreCard.best}.`
+        };
+        try {
+          if (navigator.canShare && !navigator.canShare({ files: shareData.files })) {
+            downloadScoreCard();
+            return;
+          }
+          await navigator.share(shareData);
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          downloadScoreCard();
+        }
+      }
+
+      document.getElementById("btnShareCard").addEventListener("click", () => {
+        sfx.ensureCtx();
+        shareScoreCard();
+      });
+      document.getElementById("btnDownloadCard").addEventListener("click", () => {
+        sfx.ensureCtx();
+        downloadScoreCard();
+      });
+
       window.showMenuStep = function showMenuStep(step, opts = {}) {
         currentMenuStep = step;
         const isGd = step === "MODES";
@@ -4785,6 +5018,17 @@
           if (opts.showStats) {
             document.getElementById("finalScoreVal").textContent = String(opts.finalScore ?? 0);
             document.getElementById("finalBestVal").textContent = String(opts.bestScore ?? 0);
+            const modeInfo = GAME_MODES[game.mode];
+            prepareScoreCard({
+              mode: game.mode,
+              modeName: modeInfo ? modeInfo.name : "Snake RTX",
+              score: opts.finalScore ?? 0,
+              best: opts.bestScore ?? 0,
+              result: String(opts.title || "GAME OVER").replace(/!+$/, ""),
+              dateLine: new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })
+            });
+          } else {
+            prepareScoreCard(null);
           }
           if (opts.primaryLabel) btnPlay.textContent = opts.primaryLabel;
         }
