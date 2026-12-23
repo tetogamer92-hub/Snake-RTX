@@ -613,6 +613,26 @@
       cursor: pointer;
     }
 
+    .gp-help {
+      margin-top: 6px;
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .gp-help strong {
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    .mode-bar-btn.gp-focus {
+      box-shadow: 0 0 0 2px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.55);
+    }
+
     .fix-notes {
       font-size: 11px;
       line-height: 1.5;
@@ -1650,6 +1670,19 @@
 
     <div class="control-group">
       <div class="control-label">
+        <span>Controller (DualShock 4 / PS4)</span>
+        <span id="gpStatus" class="val">Not connected</span>
+      </div>
+      <div class="gp-help">
+        Connect a DualShock 4 by USB cable or Bluetooth, then press any button.<br />
+        <strong>Steer:</strong> D-Pad or left stick &bull; <strong>Confirm:</strong> Cross (&#10005;) &bull; <strong>Pause:</strong> Options<br />
+        <strong>Hyper-Dash:</strong> Hold R2 &bull; <strong>Back / Skip cutscene:</strong> Circle (&#9675;) &bull; <strong>Cutscene Auto:</strong> Square (&#9633;)<br />
+        <strong>2P Couch Duel:</strong> left stick or D-Pad = Player 1, right stick = Player 2.
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
         <span>Language (138+)</span>
         <span id="langCurrentVal" class="val">English</span>
       </div>
@@ -1664,7 +1697,8 @@
       &bull; <strong>Time Attack:</strong> 60s clock (+1.5s apple, +5s crystal).<br />
       &bull; <strong>VS AI Bot:</strong> Outscore the Amber Glass rival snake!<br />
       &bull; <strong>2P Couch Duel:</strong> P1 = WASD, P2 = Arrow Keys, first to 150 wins!<br />
-      &bull; <strong>Hyper-Dash:</strong> Hold Shift (or the Dash button) for 2x speed and 2x points.
+      &bull; <strong>Hyper-Dash:</strong> Hold Shift (or the Dash button) for 2x speed and 2x points.<br />
+      &bull; <strong>DualShock 4 (PS4):</strong> D-Pad/left stick to steer, Cross to confirm, Options to pause, R2 to dash, Circle to go back or skip a cutscene.
     </div>
   </aside>
 
@@ -6765,6 +6799,290 @@
         game.dashHeld = false;
       });
 
+      // ===== DualShock 4 / Standard Gamepad Controller Support =====
+      // DualShock 4 uses the "standard" Gamepad API layout: buttons 0 Cross, 1 Circle, 2 Square,
+      // 3 Triangle, 4 L1, 5 R1, 6 L2, 7 R2, 9 Options, 12-15 D-Pad, 16 PS; axes 0/1 left stick, 2/3 right stick.
+      const GP_DEADZONE = 0.55;
+      const gpStatusEl = document.getElementById("gpStatus");
+      const gamepadState = {
+        connected: false,
+        label: "",
+        id: "",
+        index: -1,
+        prevButtons: [],
+        axisLeftDir: "",
+        axisRightDir: "",
+        menuStick: "",
+        menuStep: "",
+        dashHeld: false,
+        chapterCursor: -1
+      };
+
+      function gamepadLabelFor(id) {
+        const s = String(id || "");
+        if (/054c|dualshock|wireless controller|ps4|sony/i.test(s)) return "DualShock 4";
+        return "Gamepad";
+      }
+
+      function updateGamepadStatus() {
+        if (!gpStatusEl) return;
+        gpStatusEl.textContent = gamepadState.connected ? `${gamepadState.label}: connected` : "Not connected";
+        gpStatusEl.style.color = gamepadState.connected ? "#4ade80" : "";
+      }
+      updateGamepadStatus();
+
+      window.addEventListener("gamepadconnected", (e) => {
+        const gp = e.gamepad;
+        gamepadState.connected = true;
+        gamepadState.id = gp ? (gp.id || "") : "";
+        gamepadState.label = gamepadLabelFor(gamepadState.id);
+        gamepadState.index = gp && typeof gp.index === "number" ? gp.index : -1;
+        gamepadState.prevButtons = [];
+        updateGamepadStatus();
+      });
+      window.addEventListener("gamepaddisconnected", () => {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        let any = false;
+        for (let i = 0; i < pads.length; i++) {
+          if (pads[i] && pads[i].connected) { any = true; break; }
+        }
+        if (!any) {
+          gamepadState.connected = false;
+          gamepadState.label = "";
+          gamepadState.id = "";
+          gamepadState.index = -1;
+          gamepadState.prevButtons = [];
+          gamepadState.axisLeftDir = "";
+          gamepadState.axisRightDir = "";
+          gamepadState.dashHeld = false;
+          if (game.dashHeld) game.dashHeld = false;
+          updateGamepadStatus();
+        }
+      });
+
+      function gpButton(pad, idx) {
+        const b = pad.buttons && pad.buttons[idx];
+        if (!b) return false;
+        return typeof b === "object" ? (!!b.pressed || (b.value || 0) > 0.4) : !!b;
+      }
+
+      function gpStickDir(pad, xIdx, yIdx) {
+        const ax = pad.axes && typeof pad.axes[xIdx] === "number" ? pad.axes[xIdx] : 0;
+        const ay = pad.axes && typeof pad.axes[yIdx] === "number" ? pad.axes[yIdx] : 0;
+        if (Math.max(Math.abs(ax), Math.abs(ay)) < GP_DEADZONE) return "";
+        if (Math.abs(ax) > Math.abs(ay)) return ax > 0 ? "RIGHT" : "LEFT";
+        return ay > 0 ? "DOWN" : "UP";
+      }
+
+      function gpApplyDir(dir, isP2) {
+        const map = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+        const v = map[dir];
+        if (!v) return;
+        if (isP2) game.queueP2Direction(v[0], v[1]);
+        else game.queueDirection(v[0], v[1]);
+      }
+
+      function gpDpadEdges(pad, prev, isP2) {
+        if (gpButton(pad, 12) && !prev[12]) gpApplyDir("UP", isP2);
+        if (gpButton(pad, 13) && !prev[13]) gpApplyDir("DOWN", isP2);
+        if (gpButton(pad, 14) && !prev[14]) gpApplyDir("LEFT", isP2);
+        if (gpButton(pad, 15) && !prev[15]) gpApplyDir("RIGHT", isP2);
+      }
+
+      function gpChapterButtons() {
+        return Array.prototype.slice.call(chapterListEl.querySelectorAll(".mode-bar-btn"));
+      }
+
+      function gpFocusChapter(idx) {
+        const btns = gpChapterButtons();
+        if (!btns.length) return;
+        const maxUnlocked = Math.max(0, Math.min(btns.length - 1, Number(game.unlockedChapter) || 0));
+        let next;
+        if (gamepadState.chapterCursor < 0) {
+          next = Math.max(0, Math.min(maxUnlocked, Number(game.storyChapterIdx) || 0));
+        } else {
+          next = idx < 0 ? maxUnlocked : (idx > maxUnlocked ? 0 : idx);
+        }
+        gamepadState.chapterCursor = next;
+        btns.forEach((b, i) => b.classList.toggle("gp-focus", i === next));
+        btns[next].scrollIntoView({ block: "nearest" });
+        sfx.playBlip(620);
+      }
+
+      function gpClearChapterFocus() {
+        gamepadState.chapterCursor = -1;
+        gpChapterButtons().forEach((b) => b.classList.remove("gp-focus"));
+      }
+
+      // Read one gamepad snapshot. Called every animation frame; can also be called with a test pad object.
+      function pollGamepads(padOverride) {
+        let pad = padOverride || null;
+        if (!pad) {
+          const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+          for (let i = 0; i < pads.length; i++) {
+            const p = pads[i];
+            if (p && p.connected) { pad = p; break; }
+          }
+        }
+        if (!pad) {
+          if (gamepadState.connected) {
+            gamepadState.connected = false;
+            gamepadState.label = "";
+            gamepadState.id = "";
+            gamepadState.index = -1;
+            updateGamepadStatus();
+          }
+          if (gamepadState.dashHeld) {
+            gamepadState.dashHeld = false;
+            game.dashHeld = false;
+          }
+          gamepadState.prevButtons = [];
+          gamepadState.axisLeftDir = "";
+          gamepadState.axisRightDir = "";
+          gamepadState.menuStick = "";
+          gamepadState.menuStep = "";
+          return;
+        }
+        if (!gamepadState.connected || gamepadState.id !== (pad.id || "")) {
+          gamepadState.connected = true;
+          gamepadState.id = pad.id || "";
+          gamepadState.label = gamepadLabelFor(gamepadState.id);
+          gamepadState.index = typeof pad.index === "number" ? pad.index : -1;
+          gamepadState.prevButtons = [];
+          updateGamepadStatus();
+        }
+        const prev = gamepadState.prevButtons;
+        const cur = [];
+        const btnCount = Math.min(20, pad.buttons ? pad.buttons.length : 0);
+        for (let i = 0; i < btnCount; i++) cur.push(gpButton(pad, i));
+        gamepadState.prevButtons = cur;
+
+        // Cutscenes: Cross or Options = next, Circle = skip, Square = Auto ON/OFF
+        if (cutsceneState.active) {
+          if ((gpButton(pad, 0) && !prev[0]) || (gpButton(pad, 9) && !prev[9])) {
+            sfx.ensureCtx();
+            advanceCutscene();
+          } else if (gpButton(pad, 1) && !prev[1]) {
+            sfx.ensureCtx();
+            finishCutscene();
+          } else if (gpButton(pad, 2) && !prev[2]) {
+            sfx.ensureCtx();
+            btnCutsceneAuto.click();
+          }
+          return;
+        }
+
+        if (game.state === "PLAYING") {
+          const duel = game.isDuelMode();
+          // P1: D-Pad + left stick
+          gpDpadEdges(pad, prev, false);
+          const lDir = gpStickDir(pad, 0, 1);
+          if (lDir !== gamepadState.axisLeftDir) {
+            gamepadState.axisLeftDir = lDir;
+            if (lDir) gpApplyDir(lDir, false);
+          }
+          // P2 in 2P Couch Duel: right stick
+          if (duel) {
+            const rDir = gpStickDir(pad, 2, 3);
+            if (rDir !== gamepadState.axisRightDir) {
+              gamepadState.axisRightDir = rDir;
+              if (rDir) gpApplyDir(rDir, true);
+            }
+          } else {
+            gamepadState.axisRightDir = "";
+          }
+          // Hyper-Dash: hold R2 or L2
+          const dashNow = gpButton(pad, 7) || gpButton(pad, 6);
+          if (game.mode === "DASH") {
+            if (dashNow) {
+              game.dashHeld = true;
+              gamepadState.dashHeld = true;
+            } else if (gamepadState.dashHeld) {
+              gamepadState.dashHeld = false;
+              game.dashHeld = false;
+            }
+          } else if (gamepadState.dashHeld) {
+            gamepadState.dashHeld = false;
+            game.dashHeld = false;
+          }
+          // Options = pause
+          if (gpButton(pad, 9) && !prev[9]) togglePause();
+          return;
+        }
+
+        // Menus, pause card and game over / victory card
+        if (gamepadState.dashHeld) {
+          gamepadState.dashHeld = false;
+          game.dashHeld = false;
+        }
+        gamepadState.axisLeftDir = "";
+        gamepadState.axisRightDir = "";
+        const step = currentMenuStep;
+        if (gamepadState.menuStep !== step) {
+          gamepadState.menuStep = step;
+          gamepadState.menuStick = "";
+          if (step === "CHAPTERS") gamepadState.chapterCursor = -1;
+          else gpClearChapterFocus();
+        }
+        const cross = gpButton(pad, 0) && !prev[0];
+        const options = gpButton(pad, 9) && !prev[9];
+        const confirm = cross || options;
+        const back = gpButton(pad, 1) && !prev[1];
+        const up = gpButton(pad, 12) && !prev[12];
+        const down = gpButton(pad, 13) && !prev[13];
+        const left = gpButton(pad, 14) && !prev[14];
+        const right = gpButton(pad, 15) && !prev[15];
+        const stick = gpStickDir(pad, 0, 1);
+        const stickEdge = stick && stick !== gamepadState.menuStick ? stick : "";
+        gamepadState.menuStick = stick;
+
+        if (step === "CHAPTERS") {
+          if (up || stickEdge === "UP") gpFocusChapter(gamepadState.chapterCursor - 1);
+          else if (down || stickEdge === "DOWN") gpFocusChapter(gamepadState.chapterCursor + 1);
+          else if (confirm) {
+            sfx.ensureCtx();
+            const idx = gamepadState.chapterCursor >= 0 ? gamepadState.chapterCursor : (Number(game.storyChapterIdx) || 0);
+            const btns = gpChapterButtons();
+            gpClearChapterFocus();
+            if (btns[idx]) btns[idx].click();
+          } else if (back) {
+            gpClearChapterFocus();
+            btnBackToModesFromChapters.click();
+          }
+          return;
+        }
+
+        if (step === "MODES" && !gdScreen.classList.contains("hidden")) {
+          if (left || stickEdge === "LEFT") gdStep(-1);
+          else if (right || stickEdge === "RIGHT") gdStep(1);
+          else if (confirm) {
+            sfx.ensureCtx();
+            gdPlayEl.click();
+          } else if (back) {
+            window.showMenuStep("START");
+          }
+          return;
+        }
+
+        if (step === "START") {
+          if (confirm) {
+            sfx.ensureCtx();
+            btnOpenModes.click();
+          }
+          return;
+        }
+
+        // STATUS card: Pause / Game Over / Victory
+        if (confirm) {
+          sfx.ensureCtx();
+          btnPlay.click();
+        } else if (back) {
+          if (game.state === "PAUSED") togglePause();
+          else btnSwitchMode.click();
+        }
+      }
+      window.__snakeGamepad = { state: gamepadState, poll: pollGamepads, game: game };
+
       function renderResize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const scale = quality.appliedScale || 1.0;
@@ -6942,6 +7260,7 @@
           fpsAccum = 0;
         }
         monitorAutoQuality(rawDt);
+        pollGamepads();
 
         game.update(dt);
 
