@@ -2868,6 +2868,17 @@
     // ==========================================================================
     // 6. GAME MODES, STORY CHAPTERS, SETTINGS, POWER-UPS & SNAKE RTX ENGINE
     // ==========================================================================
+    function readStoredObject(key, fallback = {}) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const value = JSON.parse(raw);
+        return value && typeof value === "object" && !Array.isArray(value) ? value : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
     const STORY_CHAPTERS = [
       {
         index: 0,
@@ -4085,7 +4096,7 @@
         this.score = 0;
         this.botScore = 0;
         this.timeLeft = 60.0;
-        this.bestScores = JSON.parse(localStorage.getItem("snake_rtx_bests_v1") || "{}");
+        this.bestScores = readStoredObject("snake_rtx_bests_v1");
         this.stepInterval = SPEED_INTERVALS[this.settings.speedPreset] || 0.125;
         this.stepAccum = 0;
         this.phaseGraceTimer = 0;
@@ -4121,10 +4132,10 @@
         this.dashHeld = false;
         this.effectiveInterval = 0.125;
 
-        this.unlockedChapter = Math.min(
-          STORY_CHAPTERS.length - 1,
-          Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0)
-        );
+        const savedChapter = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
+        this.unlockedChapter = Number.isFinite(savedChapter)
+          ? Math.max(0, Math.min(STORY_CHAPTERS.length - 1, savedChapter))
+          : 0;
         this.storyChapterIdx = this.unlockedChapter;
         this.chapterApples = 0;
         this.midCommsTriggered = false;
@@ -5262,7 +5273,7 @@
 
     const Lang = {
       current: localStorage.getItem("snake_rtx_lang_v1") || "en",
-      cache: JSON.parse(localStorage.getItem("snake_rtx_translations_v1") || "{}"),
+      cache: readStoredObject("snake_rtx_translations_v1"),
       textNodes: [],
       translating: false,
 
@@ -5432,8 +5443,13 @@
       };
       const savedSettings = {
         ...defaultSettings,
-        ...JSON.parse(localStorage.getItem("snake_rtx_settings_v1") || "{}")
+        ...readStoredObject("snake_rtx_settings_v1")
       };
+      if (!GAME_MODES[savedSettings.mode]) savedSettings.mode = defaultSettings.mode;
+      if (!SPEED_INTERVALS[savedSettings.speedPreset]) savedSettings.speedPreset = defaultSettings.speedPreset;
+      if (![19, 27, 35].includes(Number(savedSettings.arenaSize))) savedSettings.arenaSize = defaultSettings.arenaSize;
+      if (![1, 3, 5].includes(Number(savedSettings.appleCount))) savedSettings.appleCount = defaultSettings.appleCount;
+      if (!["auto", "high", "low"].includes(savedSettings.qualityPreset)) savedSettings.qualityPreset = defaultSettings.qualityPreset;
       sfx.enabled = savedSettings.audioEnabled;
 
       const game = new SnakeGame(sfx, savedSettings);
