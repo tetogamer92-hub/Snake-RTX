@@ -1404,6 +1404,24 @@
       .btn-row { gap: 10px; }
       .btn-row .btn { font-size: 11.5px; padding: 10px 8px; }
     }
+    /* Compact phone HUD: small pills and buttons on short rows so the board gets more room */
+    @media (max-width: 720px), (max-height: 480px) {
+      .game-hud { top: 8px; left: 8px; right: 8px; gap: 6px; }
+      .hud-cluster { gap: 5px; justify-content: center; }
+      .stat-pill { padding: 4px 9px; gap: 4px; border-radius: 10px; }
+      .stat-pill .lbl { font-size: 9px; letter-spacing: 0.04em; }
+      .stat-pill .num { font-size: 12.5px; }
+      .mode-badge-pill .num { font-size: 10.5px; }
+      .game-hud .btn { min-height: 0; padding: 6px 10px; font-size: 10.5px; gap: 4px; }
+      .powerup-pill { padding: 4px 9px; gap: 6px; }
+      .powerup-pill .pu-name { font-size: 9.5px; }
+      .pu-bar-track { width: 48px; height: 5px; }
+    }
+    @media (max-width: 380px) {
+      .hud-cluster { gap: 4px; }
+      .stat-pill { padding: 4px 7px; }
+      .game-hud .btn { padding: 5px 8px; font-size: 10px; }
+    }
     @media (max-width: 520px) {
       .mode-bar-btn { padding: 13px 14px; gap: 8px; }
       .mode-bar-name { font-size: 13.5px; }
