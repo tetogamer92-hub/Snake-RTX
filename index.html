@@ -5387,7 +5387,8 @@
       const blurProg = createProgram(gl, POST_VS, BLUR_FS);
       const compProg = createProgram(gl, POST_VS, COMPOSITE_FS);
 
-      const arenaMesh = createArenaPlaneMesh(gl, 24.0);
+      // Large floor quad so the checker floor fills the view even on tall/narrow screens.
+      const arenaMesh = createArenaPlaneMesh(gl, 140.0);
       const sphereMesh = createSphereMesh(gl, 24, 32);
       const headMesh = createSnakeHeadMesh(gl);
       const appleMesh = createAppleMesh(gl);
@@ -7259,6 +7260,79 @@
       let fpsAccum = 0;
       const fpsLabel = document.getElementById("fpsLabel");
 
+      // Fit the whole arena into the visible viewport for any screen shape.
+      const VIEW_FOV = (48 * Math.PI) / 180;
+      const viewInsets = { top: 64, bottom: 8, left: 8, right: 8 };
+      function refreshViewInsets() {
+        const hud = document.querySelector(".game-hud");
+        const hudRect = hud ? hud.getBoundingClientRect() : null;
+        viewInsets.top = Math.max(8, (hudRect ? hudRect.bottom : 0) + 8);
+        viewInsets.left = 8;
+        viewInsets.right = 8;
+        viewInsets.bottom = 8;
+        const dpad = document.getElementById("touchControls");
+        if (dpad && getComputedStyle(dpad).display !== "none") {
+          const r = dpad.getBoundingClientRect();
+          // Portrait: keep the board above the d-pad. Landscape: let the d-pad overlap the corner.
+          if (r.height > 0 && window.innerHeight >= window.innerWidth) {
+            viewInsets.bottom = Math.max(viewInsets.bottom, window.innerHeight - r.top + 8);
+          }
+        }
+      }
+      window.addEventListener("resize", refreshViewInsets);
+      window.addEventListener("orientationchange", refreshViewInsets);
+      refreshViewInsets();
+
+      function boardFitDistance(baseDist, aspect, pitchRad, orbit, targetX, targetZ, gridRadius) {
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        const limLeft = 1 - (2 * viewInsets.left) / w;
+        const limRight = 1 - (2 * viewInsets.right) / w;
+        const limTop = 1 - (2 * viewInsets.top) / h;
+        const limBottom = 1 - (2 * viewInsets.bottom) / h;
+        const R = gridRadius + 1.1;
+        const corners = [];
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            corners.push([sx * R, 0, sz * R]);
+            corners.push([sx * R, 1.4, sz * R]);
+          }
+        }
+        const cp = Math.cos(pitchRad);
+        const sp = Math.sin(pitchRad);
+        const so = Math.sin(orbit);
+        const co = Math.cos(orbit);
+        let dist = baseDist;
+        for (let iter = 0; iter < 8; iter++) {
+          const eye = [targetX + so * cp * dist, sp * dist, targetZ + co * cp * dist];
+          const view = Mat4.lookAt(eye, [targetX, 0, targetZ], [0, 1, 0]);
+          const proj = Mat4.perspective(VIEW_FOV, aspect, 0.5, 300.0);
+          const c = new Float32Array(16);
+          for (let col = 0; col < 4; col++) {
+            for (let row = 0; row < 4; row++) {
+              let s = 0;
+              for (let k = 0; k < 4; k++) s += proj[k * 4 + row] * view[col * 4 + k];
+              c[col * 4 + row] = s;
+            }
+          }
+          let need = 1.0;
+          for (const p of corners) {
+            const cx = c[0] * p[0] + c[4] * p[1] + c[8] * p[2] + c[12];
+            const cy = c[1] * p[0] + c[5] * p[1] + c[9] * p[2] + c[13];
+            const cw = c[3] * p[0] + c[7] * p[1] + c[11] * p[2] + c[15];
+            if (cw <= 0.001) { need = Math.max(need, 2.0); continue; }
+            const nx = cx / cw;
+            const ny = cy / cw;
+            const rx = nx > 0 ? nx / limRight : -nx / limLeft;
+            const ry = ny > 0 ? ny / limTop : -ny / limBottom;
+            need = Math.max(need, rx, ry);
+          }
+          if (need <= 1.001) break;
+          dist *= need;
+        }
+        return dist;
+      }
+
       function frame(nowMs) {
         const rawDt = (nowMs - lastTimeMs) / 1000;
         const dt = Math.min(0.05, rawDt);
@@ -7316,17 +7390,20 @@
         }
 
         const pitchRad = (state.cameraPitchDeg * Math.PI) / 180;
-        const camDist = (18.0 + (game.gridRadius - 9) * 1.62) * cutsceneState.camZoom;
+        const aspect = pipeline.width / pipeline.height;
+        const orbitAngle = cutsceneState.camOrbit + Math.sin(timeSec * 0.12) * 0.06;
+        const baseDist = 18.0 + (game.gridRadius - 9) * 1.62;
+        const fitDist = boardFitDistance(baseDist, aspect, pitchRad, orbitAngle, targetX, targetZ, game.gridRadius);
+        const camDist = fitDist * cutsceneState.camZoom;
         const horizRadius = Math.cos(pitchRad) * camDist;
         const shakeX = Math.sin(timeSec * 68.0) * game.shakeIntensity * 0.42;
         const shakeZ = Math.cos(timeSec * 74.0) * game.shakeIntensity * 0.42;
-        const camX = targetX + Math.sin(cutsceneState.camOrbit + Math.sin(timeSec * 0.12) * 0.08) * horizRadius + shakeX;
+        const camX = targetX + Math.sin(orbitAngle) * horizRadius + shakeX;
         const camY = Math.sin(pitchRad) * camDist;
-        const camZ = targetZ + Math.cos(cutsceneState.camOrbit) * horizRadius + shakeZ;
+        const camZ = targetZ + Math.cos(orbitAngle) * horizRadius + shakeZ;
         const eyePos = new Float32Array([camX, camY, camZ]);
 
-        const aspect = pipeline.width / pipeline.height;
-        const projMat = Mat4.perspective((48 * Math.PI) / 180, aspect, 0.5, 110.0);
+        const projMat = Mat4.perspective(VIEW_FOV, aspect, 0.5, 300.0);
         const viewMat = Mat4.lookAt(eyePos, [targetX + shakeX * 0.5, 0.0, targetZ + shakeZ * 0.5], [0.0, 1.0, 0.0]);
 
         // PASS 1: Render Opaque Scene to Offscreen Refraction Target (sceneFBO)
