@@ -2869,14 +2869,12 @@
     // ==========================================================================
     // 6. GAME MODES, STORY CHAPTERS, SETTINGS, POWER-UPS & SNAKE RTX ENGINE
     // ==========================================================================
-    function readStoredObject(key, fallback = {}) {
+    function readStoredObject(key) {
       try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const value = JSON.parse(raw);
-        return value && typeof value === "object" && !Array.isArray(value) ? value : fallback;
+        const value = JSON.parse(localStorage.getItem(key) || "{}");
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
       } catch (err) {
-        return fallback;
+        return {};
       }
     }
 
@@ -3744,6 +3742,11 @@
       }
     ];
 
+    function readUnlockedChapter() {
+      const value = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
+      return Number.isFinite(value) ? Math.max(0, Math.min(STORY_CHAPTERS.length - 1, value)) : 0;
+    }
+
     const GAME_MODES = {
       STORY: {
         id: "STORY",
@@ -4098,11 +4101,6 @@
         this.botScore = 0;
         this.timeLeft = 60.0;
         this.bestScores = readStoredObject("snake_rtx_bests_v1");
-        Object.keys(this.bestScores).forEach((k) => {
-          const v = Number(this.bestScores[k]);
-          if (!Number.isFinite(v) || v < 0) delete this.bestScores[k];
-          else this.bestScores[k] = Math.floor(v);
-        });
         this.stepInterval = SPEED_INTERVALS[this.settings.speedPreset] || 0.125;
         this.stepAccum = 0;
         this.phaseGraceTimer = 0;
@@ -4138,10 +4136,7 @@
         this.dashHeld = false;
         this.effectiveInterval = 0.125;
 
-        const savedChapter = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
-        this.unlockedChapter = Number.isFinite(savedChapter)
-          ? Math.max(0, Math.min(STORY_CHAPTERS.length - 1, savedChapter))
-          : 0;
+        this.unlockedChapter = readUnlockedChapter();
         this.storyChapterIdx = this.unlockedChapter;
         this.chapterApples = 0;
         this.midCommsTriggered = false;
@@ -4182,7 +4177,7 @@
         if (this.mode === "DAILY") {
           return DailyChallenge.bestToday(DailyChallenge.load());
         }
-        return Number(this.bestScores[this.mode] || 0);
+        return Math.max(0, Number(this.bestScores[this.mode]) || 0);
       }
 
       recordBestScore() {
@@ -5451,14 +5446,14 @@
         ...defaultSettings,
         ...readStoredObject("snake_rtx_settings_v1")
       };
+      const savedArena = Number(savedSettings.arenaSize);
+      const savedApples = Number(savedSettings.appleCount);
+      const savedPitch = Number(savedSettings.cameraPitchDeg);
       if (!Object.prototype.hasOwnProperty.call(GAME_MODES, savedSettings.mode)) savedSettings.mode = defaultSettings.mode;
       if (!Object.prototype.hasOwnProperty.call(SPEED_INTERVALS, savedSettings.speedPreset)) savedSettings.speedPreset = defaultSettings.speedPreset;
-      if (![9, 13, 17].includes(Number(savedSettings.arenaSize))) savedSettings.arenaSize = defaultSettings.arenaSize;
-      else savedSettings.arenaSize = Number(savedSettings.arenaSize);
-      if (![1, 3, 5].includes(Number(savedSettings.appleCount))) savedSettings.appleCount = defaultSettings.appleCount;
-      else savedSettings.appleCount = Number(savedSettings.appleCount);
+      savedSettings.arenaSize = [9, 13, 17].includes(savedArena) ? savedArena : defaultSettings.arenaSize;
+      savedSettings.appleCount = [1, 3, 5].includes(savedApples) ? savedApples : defaultSettings.appleCount;
       if (!["auto", "high", "low"].includes(savedSettings.qualityPreset)) savedSettings.qualityPreset = defaultSettings.qualityPreset;
-      const savedPitch = Number(savedSettings.cameraPitchDeg);
       savedSettings.cameraPitchDeg = Number.isFinite(savedPitch) && savedPitch >= 20 && savedPitch <= 86 ? savedPitch : defaultSettings.cameraPitchDeg;
       ["impactShake", "audioEnabled", "forceGlassSnake", "bloomEnabled"].forEach((key) => {
         if (typeof savedSettings[key] !== "boolean") savedSettings[key] = defaultSettings[key];
@@ -5674,8 +5669,7 @@
 
       function gdProgressFor(modeId) {
         if (modeId === "STORY") {
-          const rawCh = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
-          const unlockedCh = Number.isFinite(rawCh) ? Math.max(0, Math.min(STORY_CHAPTERS.length - 1, rawCh)) : 0;
+          const unlockedCh = readUnlockedChapter();
           const pct = Math.round((unlockedCh / (STORY_CHAPTERS.length - 1)) * 100);
           const starMap = storyStarMap();
           let totalStars = 0;
@@ -5689,7 +5683,7 @@
           const todayBest = DailyChallenge.bestToday(data, info);
           return { pct: Math.min(100, todayBest), label: `Streak: ${streak} day${streak === 1 ? "" : "s"} · Today's best: ${todayBest}` };
         }
-        const best = Number(game.bestScores[modeId] || 0);
+        const best = Math.max(0, Number(game.bestScores[modeId]) || 0);
         return { pct: Math.min(100, best), label: `${tr("gd.best", "Best Score")}: ${best}` };
       }
 
