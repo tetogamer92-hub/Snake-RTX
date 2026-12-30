@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Snake RTX — Playable WebGL2 Glass Refraction Engine</title>
+  <link rel="icon" href="data:," />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -4097,6 +4098,11 @@
         this.botScore = 0;
         this.timeLeft = 60.0;
         this.bestScores = readStoredObject("snake_rtx_bests_v1");
+        Object.keys(this.bestScores).forEach((k) => {
+          const v = Number(this.bestScores[k]);
+          if (!Number.isFinite(v) || v < 0) delete this.bestScores[k];
+          else this.bestScores[k] = Math.floor(v);
+        });
         this.stepInterval = SPEED_INTERVALS[this.settings.speedPreset] || 0.125;
         this.stepAccum = 0;
         this.phaseGraceTimer = 0;
@@ -5445,11 +5451,18 @@
         ...defaultSettings,
         ...readStoredObject("snake_rtx_settings_v1")
       };
-      if (!GAME_MODES[savedSettings.mode]) savedSettings.mode = defaultSettings.mode;
-      if (!SPEED_INTERVALS[savedSettings.speedPreset]) savedSettings.speedPreset = defaultSettings.speedPreset;
-      if (![19, 27, 35].includes(Number(savedSettings.arenaSize))) savedSettings.arenaSize = defaultSettings.arenaSize;
+      if (!Object.prototype.hasOwnProperty.call(GAME_MODES, savedSettings.mode)) savedSettings.mode = defaultSettings.mode;
+      if (!Object.prototype.hasOwnProperty.call(SPEED_INTERVALS, savedSettings.speedPreset)) savedSettings.speedPreset = defaultSettings.speedPreset;
+      if (![9, 13, 17].includes(Number(savedSettings.arenaSize))) savedSettings.arenaSize = defaultSettings.arenaSize;
+      else savedSettings.arenaSize = Number(savedSettings.arenaSize);
       if (![1, 3, 5].includes(Number(savedSettings.appleCount))) savedSettings.appleCount = defaultSettings.appleCount;
+      else savedSettings.appleCount = Number(savedSettings.appleCount);
       if (!["auto", "high", "low"].includes(savedSettings.qualityPreset)) savedSettings.qualityPreset = defaultSettings.qualityPreset;
+      const savedPitch = Number(savedSettings.cameraPitchDeg);
+      savedSettings.cameraPitchDeg = Number.isFinite(savedPitch) && savedPitch >= 20 && savedPitch <= 86 ? savedPitch : defaultSettings.cameraPitchDeg;
+      ["impactShake", "audioEnabled", "forceGlassSnake", "bloomEnabled"].forEach((key) => {
+        if (typeof savedSettings[key] !== "boolean") savedSettings[key] = defaultSettings[key];
+      });
       sfx.enabled = savedSettings.audioEnabled;
 
       const game = new SnakeGame(sfx, savedSettings);
@@ -5661,7 +5674,8 @@
 
       function gdProgressFor(modeId) {
         if (modeId === "STORY") {
-          const unlockedCh = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
+          const rawCh = Number(localStorage.getItem("snake_rtx_unlocked_ch_v1") || 0);
+          const unlockedCh = Number.isFinite(rawCh) ? Math.max(0, Math.min(STORY_CHAPTERS.length - 1, rawCh)) : 0;
           const pct = Math.round((unlockedCh / (STORY_CHAPTERS.length - 1)) * 100);
           const starMap = storyStarMap();
           let totalStars = 0;
